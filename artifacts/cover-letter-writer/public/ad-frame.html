@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Advertisement</title>
+  <style>body{margin:0;font:11px Arial,sans-serif;color:#8b9093;text-align:center;background:#fafaf8}p{margin:6px}ins{display:block;min-height:90px}</style>
+</head>
+<body>
+  <p>ADVERTISEMENT</p>
+  <div id="slot"></div>
+  <script>
+    // Runs exclusively in an opaque-origin sandbox without allow-same-origin.
+    // It cannot read the parent document, its storage, or letter content.
+    // No postMessage listener exists: only publisher configuration is accepted.
+    const config = new URLSearchParams(location.hash.slice(1));
+    const client = config.get('client'), slot = config.get('slot');
+    if (/^ca-pub-\d+$/.test(client || '') && /^\d+$/.test(slot || '')) {
+      const ins = document.createElement('ins');
+      ins.className = 'adsbygoogle';
+      ins.dataset.adClient = client;
+      ins.dataset.adSlot = slot;
+      ins.dataset.adFormat = 'auto';
+      ins.dataset.fullWidthResponsive = 'true';
+      document.getElementById('slot').append(ins);
+      const script = document.createElement('script');
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+      script.onload = () => {
+        window.adsbygoogle = window.adsbygoogle || [];
+        window.adsbygoogle.push({ params: { google_ad_privacy_treatments: 'disablePersonalization' } });
+      };
+      document.head.append(script);
+    }
+  </script>
+</body>
+</html>

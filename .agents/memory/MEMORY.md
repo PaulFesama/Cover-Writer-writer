@@ -1,0 +1,1 @@
+- [Privacy and licensing requirements](privacy-requirements.md) — document content must remain RAM-only; browser-bound Pro tokens are the only persistent writer data.
