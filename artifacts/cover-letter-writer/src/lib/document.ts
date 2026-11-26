@@ -1,6 +1,6 @@
 export type Letter = {
   senderName: string; address: string; phone: string; email: string; date: string;
-  hiringManager: string; company: string; subject: string;
+  companyName: string; companyAddress: string; subject: string;
   salutation: string; bodyHtml: string; signOff: string;
 };
 export type PaperSize = 'a4' | 'letter';
@@ -18,7 +18,7 @@ export function createLetter(): Letter {
   return {
     senderName: '', address: '', phone: '', email: '',
     date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-    hiringManager: '', company: '', subject: 'Application for [Job Title]',
+    companyName: '', companyAddress: '', subject: 'Application for [Job Title]',
     salutation: 'Dear Hiring Manager,',
     bodyHtml: '<p>I am writing to express my interest in the [Job Title] position at [Company Name]. With my experience in [Your Field], I am confident I can make a meaningful contribution to your team.</p><p>In my previous role, I [Describe a relevant achievement]. This experience has strengthened my ability to [Key Skill] and deliver thoughtful, reliable results.</p><p>I am particularly drawn to [Company Name] because of [What Excites You About the Company]. I would welcome the opportunity to bring my skills and enthusiasm to this role.</p><p>Thank you for your time and consideration. I look forward to the opportunity to discuss how I can contribute to your team.</p>',
     signOff: 'Sincerely,',
@@ -79,9 +79,9 @@ export function letterBlocks(letter: Letter): DocBlock[] {
   if (letter.email) blocks.push(line(letter.email));
   if (blocks.length) blocks[blocks.length - 1].gapAfter = 22;
   if (letter.date) blocks.push(line(letter.date, 22));
-  if (letter.hiringManager) blocks.push(line(letter.hiringManager));
-  if (letter.company) blocks.push(line(letter.company));
-  if (letter.hiringManager || letter.company) blocks[blocks.length - 1].gapAfter = 22;
+  if (letter.companyName) blocks.push(line(letter.companyName));
+  if (letter.companyAddress) blocks.push(line(letter.companyAddress));
+  if (letter.companyName || letter.companyAddress) blocks[blocks.length - 1].gapAfter = 22;
   if (letter.subject) blocks.push({ runs: [{ text: letter.subject, bold: true }], subject: true, gapAfter: 22 });
   if (letter.salutation) blocks.push(line(letter.salutation, 16));
   blocks.push(...bodyBlocks(letter.bodyHtml));
@@ -163,11 +163,11 @@ export function screenLayout(letter: Letter, size: PaperSize) {
 export function measurePages(letter: Letter, size: PaperSize): number {
   return screenLayout(letter, size).pages;
 }
-export function replacePlaceholders(letter: Letter, company: string, title: string): Letter {
-  const replace = (value: string) => value.replace(/\[Company Name\]/gi, company).replace(/\[Job Title\]/gi, title);
+export function replacePlaceholders(letter: Letter, companyName: string, title: string): Letter {
+  const replace = (value: string) => value.replace(/\[Company Name\]/gi, companyName).replace(/\[Job Title\]/gi, title);
   return {
-    ...letter, company, subject: `Application for ${title}`,
-    bodyHtml: letter.bodyHtml.replace(/\[Company Name\]/gi, escapeHtml(company)).replace(/\[Job Title\]/gi, escapeHtml(title)),
+    ...letter, companyName, subject: `Application for ${title}`,
+    bodyHtml: letter.bodyHtml.replace(/\[Company Name\]/gi, escapeHtml(companyName)).replace(/\[Job Title\]/gi, escapeHtml(title)),
     salutation: replace(letter.salutation),
   };
 }

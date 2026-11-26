@@ -38,7 +38,7 @@ export function buildPdf(letter: Letter, size: PaperSize): PreparedPdf {
   }
   const clean = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80);
-  const sender = clean(letter.senderName), company = clean(letter.company);
+  const sender = clean(letter.senderName), company = clean(letter.companyName);
   const filename = sender && company ? `${sender}_${company}_Cover_Letter.pdf` : 'Cover_Letter.pdf';
   // Build locally first; the caller reserves the Free quota before starting download.
   pdf.setProperties({ title: 'Cover Letter', creator: 'Cover Letter Writer' });

@@ -222,12 +222,12 @@ export default function Writer() {
   }
 
   function applyJobToLetter(job: Vacancy) {
-    const company = job.company ?? '';
+    const companyName = job.company ?? '';
     setLetter((l) => {
-      const next = replacePlaceholders(l, company, job.title);
+      const next = replacePlaceholders(l, companyName || l.companyName, job.title);
       const details = job.description?.trim();
       return {
-        ...next, company: company || next.company, subject: `Application for ${job.title}`,
+        ...next, companyName: companyName || next.companyName, subject: `Application for ${job.title}`,
         bodyHtml: details ? `${next.bodyHtml}<p>${safeHtml(details).replace(/\r?\n/g, '<br>')}</p>` : next.bodyHtml,
       };
     });
@@ -292,7 +292,7 @@ export default function Writer() {
   const pages = useMemo(() => { try { return measurePages(deferred, size); } catch { return 1; } }, [deferred, size]);
   const fits = pages <= 1;
 
-  const field = (k: 'senderName' | 'phone' | 'email' | 'date' | 'hiringManager' | 'company' | 'salutation' | 'signOff', label: string, ph: string, extra?: { inputMode?: 'tel' | 'email' }) => (
+  const field = (k: 'senderName' | 'phone' | 'email' | 'date' | 'salutation' | 'signOff', label: string, ph: string, extra?: { inputMode?: 'tel' | 'email' }) => (
     <div>
       <label className="flabel" htmlFor={`f-${k}`}>{label}</label>
       <input
@@ -421,8 +421,8 @@ export default function Writer() {
               </div>
               <div className="lgroup">{field('date', 'Date', 'Date')}</div>
               <div className="lgroup">
-                <div><label className="flabel" htmlFor="f-hiringManager">Hiring manager</label><textarea id="f-hiringManager" name={`cl-manager-${bodyVersion}`} className={`multiline-field${hasPh(letter.hiringManager) ? ' has-ph' : ''}`} value={letter.hiringManager} placeholder="[Hiring Manager Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('hiringManager', v)); }} aria-label="Hiring manager" autoComplete="off" spellCheck={false} /></div>
-                <div><label className="flabel" htmlFor="f-company">Company</label><textarea id="f-company" name={`cl-company-${bodyVersion}`} className={`multiline-field${hasPh(letter.company) ? ' has-ph' : ''}`} value={letter.company} placeholder="[Company Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('company', v)); }} aria-label="Company" autoComplete="off" spellCheck={false} /></div>
+                <div><label className="flabel" htmlFor="f-companyName">Company name</label><textarea id="f-companyName" name={`cl-company-name-${bodyVersion}`} className={`multiline-field${hasPh(letter.companyName) ? ' has-ph' : ''}`} value={letter.companyName} placeholder="[Company Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('companyName', v)); }} aria-label="Company name" autoComplete="off" spellCheck={false} data-testid="input-company-name" /></div>
+                <div><label className="flabel" htmlFor="f-companyAddress">Company address</label><textarea id="f-companyAddress" name={`cl-company-address-${bodyVersion}`} className={`multiline-field${hasPh(letter.companyAddress) ? ' has-ph' : ''}`} value={letter.companyAddress} placeholder="[Company Address]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('companyAddress', v)); }} aria-label="Company address" autoComplete="off" spellCheck={false} data-testid="input-company-address" /></div>
               </div>
               <div className="lgroup">
                 <label className="flabel" htmlFor="f-subject">Subject</label>
