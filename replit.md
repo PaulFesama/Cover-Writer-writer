@@ -39,7 +39,7 @@ Supabase vacancies and Pro licenses, and an authenticated administrator dashboar
 - Pro identity uses a first-party random device UUID; it is not a hardware fingerprint.
 - Ads are opt-in in an opaque-origin sandbox; never loosen isolation for ad fill.
 - The Pro customer's registered name is license metadata; typed sender fields stay RAM-only.
-- Proprietary Arial fonts are not redistributed; exact embedding requires licensed files.
+- Document preview and PDF use Helvetica; the PDF font is built into jsPDF.
 
 ## Product
 
@@ -50,7 +50,7 @@ Supabase vacancies and Pro licenses, and an authenticated administrator dashboar
 
 ## User preferences
 
-- Keep the app lightweight and mobile-first. Use Arial with fixed document sizes:
+- Keep the app lightweight and mobile-first. Use Helvetica with fixed document sizes:
   11px body/header and 14px bold subject. Do not introduce heavy rich-text libraries.
 
 ## Gotchas
@@ -59,7 +59,7 @@ Supabase vacancies and Pro licenses, and an authenticated administrator dashboar
 - HashRouter URLs on GitHub Pages use `/#/admin`; the Replit Preview uses the same hash route.
 - Use only the Supabase anon/publishable key in browser configuration, never service-role.
 - Clearing browser storage changes the license identity; an admin must reset its binding.
-- Exact Arial export needs the four licensed TTF files listed in SETUP.md.
+- Sender address appears below the name and stays in tab memory like all letter fields.
 - Anonymous counters are estimates; public launch needs abuse and consent configuration.
 - The manual editor has a 5-draft rolling quota; it has no AI service or generation queue.
 

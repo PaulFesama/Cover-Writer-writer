@@ -1,42 +1,16 @@
 import { jsPDF } from 'jspdf';
 import { layoutLetter, type Letter, type PaperSize, type TextRun, PAGE } from './document';
 
-const fontFiles = {
-  normal: 'arial.ttf', bold: 'arialbd.ttf', italic: 'ariali.ttf', bolditalic: 'arialbi.ttf',
-} as const;
-type Style = keyof typeof fontFiles;
+type Style = 'normal' | 'bold' | 'italic' | 'bolditalic';
 const styleFor = (run: TextRun): Style => run.bold ? (run.italic ? 'bolditalic' : 'bold') : run.italic ? 'italic' : 'normal';
 
-async function loadArial(pdf: jsPDF): Promise<boolean> {
-  // Font requests contain no document data. Supply licensed font files locally.
-  const results = await Promise.all(Object.entries(fontFiles).map(async ([style, filename]) => {
-    const response = await fetch(`${import.meta.env.BASE_URL}fonts/${filename}`, { cache: 'force-cache' });
-    if (!response.ok) return false;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    // Avoid parsing Vite's SPA fallback HTML as a font.
-    if (!(bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0)) return false;
-    let binary = '';
-    for (let offset = 0; offset < bytes.length; offset += 8192) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-    }
-    pdf.addFileToVFS(filename, btoa(binary));
-    pdf.addFont(filename, 'Arial', style);
-    return true;
-  }));
-  return results.every(Boolean);
-}
-export async function downloadPdf(letter: Letter, size: PaperSize, pro: boolean): Promise<void> {
+export function downloadPdf(letter: Letter, size: PaperSize, pro: boolean): void {
   const dimensions = PAGE[size];
   const pdf = new jsPDF({
     unit: 'px', format: [dimensions.width, dimensions.height],
     hotfixes: ['px_scaling'], compress: true, putOnlyUsedFonts: true,
   });
-  const hasArial = await loadArial(pdf);
-  // Explicit opt-in is required before substituting a non-Arial font.
-  if (!hasArial && !window.confirm(
-    'Arial PDF fonts have not been installed yet. Download using Helvetica, a similar business font? Choose Cancel to keep editing. Your letter stays on this device.',
-  )) throw new Error('Download cancelled. Install licensed Arial fonts for exact Arial PDF output.');
-  const family = hasArial ? 'Arial' : 'helvetica';
+  const family = 'helvetica';
   const setFont = (fontSize: number, run: TextRun) => {
     pdf.setFont(family, styleFor(run));
     // CSS px -> points, because jsPDF setFontSize expects points.

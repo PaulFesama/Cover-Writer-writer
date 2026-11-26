@@ -26,6 +26,6 @@ boundary.
 
 **How to apply:** Require real configuration and SQL setup for connected features.
 Explain that a random local device UUID is not hardware DRM and free quotas can be
-bypassed by clearing storage. Exact Arial PDF embedding needs licensed font
-files; never silently label Helvetica as Arial. Don't claim API priority queues
-when letter creation is offline/manual.
+bypassed by clearing storage. The user accepted Helvetica as the writer and PDF
+font, so use jsPDF's built-in Helvetica rather than introducing external font
+assets. Don't claim API priority queues when letter creation is offline/manual.

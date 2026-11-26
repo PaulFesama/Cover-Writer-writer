@@ -92,10 +92,9 @@ stores the administrator-entered Pro customer name with the license. No letter
 fields or sender-field edits are persisted. A refreshed tab starts with a clean
 letter.
 
-For exact Arial vector PDF output, supply licensed Arial TrueType files at
-`artifacts/cover-letter-writer/public/fonts/arial.ttf`, `arialbd.ttf`,
-`ariali.ttf`, and `arialbi.ttf`. These proprietary fonts are not bundled.
-Without them, PDF export asks before substituting Helvetica.
+The document preview and vector PDF use Helvetica with an Arial/sans-serif
+browser fallback. Helvetica is one of jsPDF's built-in fonts, so export does not
+download or require external font files.
 
 AdSense IDs are optional. Free users see a consent card; the asynchronous ad
 script loads only after they choose “Show ad” and only inside an opaque-origin,
@@ -106,7 +105,8 @@ is not a replacement for a required CMP.
 
 The administrator-entered Pro customer name is stored with its Pro key so the
 app can show the license profile and prefill the sender field in RAM. It is
-separate from the sender name typed into the letter.
+separate from the sender name typed into the letter. The sender address field is
+also RAM-only and is included in the preview and PDF.
 
 ## Commands
 

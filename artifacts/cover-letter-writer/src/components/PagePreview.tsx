@@ -31,7 +31,7 @@ export function PagePreview({ letter, size, pro }: { letter: Letter; size: Paper
                 {line.runs.map((run, j) => (
                   <span key={j} style={{
                     position: 'absolute', left: run.x, top: line.y,
-                    fontFamily: 'Arial, sans-serif', fontSize: line.size,
+                    fontFamily: 'Helvetica, Arial, sans-serif', fontSize: line.size,
                     lineHeight: `${line.lineHeight}px`, whiteSpace: 'pre',
                     fontWeight: run.bold ? 700 : 400, fontStyle: run.italic ? 'italic' : 'normal',
                     textDecoration: run.underline ? 'underline' : 'none',

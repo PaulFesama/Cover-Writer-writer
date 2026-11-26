@@ -404,6 +404,22 @@ export default function Writer() {
             <form ref={paperRef} className="paper" autoComplete="off" onSubmit={(e) => e.preventDefault()} aria-label="Cover letter">
               <div className="lgroup">
                 {field('senderName', 'Your name', '[Your Name]')}
+                <div>
+                  <label className="flabel" htmlFor="f-address">Address</label>
+                  <textarea
+                    id="f-address"
+                    name={`cl-address-${bodyVersion}`}
+                    className={`multiline-field${hasPh(letter.address) ? ' has-ph' : ''}`}
+                    value={letter.address}
+                    placeholder="[Street Address, City, Postal Code]"
+                    onChange={(e) => { const value = e.target.value; void editDraft(() => set('address', value)); }}
+                    aria-label="Address"
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={!pro && (usageLoading || usage?.allowed === false)}
+                    data-testid="input-address"
+                  />
+                </div>
                 {field('phone', 'Phone', '[Phone Number]', { inputMode: 'tel' })}
                 {field('email', 'Email', '[Email Address]', { inputMode: 'email' })}
               </div>
@@ -449,7 +465,7 @@ export default function Writer() {
               <span className="small">{pages > 1 ? `${pages} pages` : 'One page'}</span>
             </div>
             <PagePreview letter={letter} size={size} pro={pro} />
-            <p className="small" style={{ textAlign: 'center' }} data-testid="text-font-note">Set in Arial. If the Arial font file is unavailable for the PDF, you will be asked before a substitute font is used.</p>
+            <p className="small" style={{ textAlign: 'center' }} data-testid="text-font-note">Set in Helvetica for a consistent preview and PDF. Text remains vector-based in the downloaded file.</p>
           </>
         )}
 

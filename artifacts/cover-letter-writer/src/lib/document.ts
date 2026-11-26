@@ -1,5 +1,5 @@
 export type Letter = {
-  senderName: string; phone: string; email: string; date: string;
+  senderName: string; address: string; phone: string; email: string; date: string;
   hiringManager: string; company: string; subject: string;
   salutation: string; bodyHtml: string; signOff: string;
 };
@@ -16,7 +16,7 @@ export const PAGE = {
 export const MARGIN = 72;
 export function createLetter(): Letter {
   return {
-    senderName: '', phone: '', email: '',
+    senderName: '', address: '', phone: '', email: '',
     date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
     hiringManager: '', company: '', subject: 'Application for [Job Title]',
     salutation: 'Dear Hiring Manager,',
@@ -74,6 +74,7 @@ export function letterBlocks(letter: Letter): DocBlock[] {
   const line = (text: string, gapAfter = 0): DocBlock => ({ runs: [{ text }], gapAfter });
   const blocks: DocBlock[] = [];
   if (letter.senderName) blocks.push(line(letter.senderName));
+  if (letter.address) blocks.push(line(letter.address));
   if (letter.phone) blocks.push(line(letter.phone));
   if (letter.email) blocks.push(line(letter.email));
   if (blocks.length) blocks[blocks.length - 1].gapAfter = 22;
@@ -155,7 +156,7 @@ export function screenLayout(letter: Letter, size: PaperSize) {
   const ctx = canvas.getContext('2d');
   return layoutLetter(letter, size, (text, fontSize, run) => {
     if (!ctx) return text.length * fontSize * .55;
-    ctx.font = `${run.italic ? 'italic ' : ''}${run.bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
+    ctx.font = `${run.italic ? 'italic ' : ''}${run.bold ? 'bold ' : ''}${fontSize}px Helvetica, Arial, sans-serif`;
     return ctx.measureText(text).width;
   });
 }
