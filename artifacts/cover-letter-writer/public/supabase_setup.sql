@@ -158,22 +158,46 @@ begin
         and k.is_active and k.expires_at>now()) into pro;
   end if;
   if pro then
-    return jsonb_build_object('tier','pro','drafts_used',0,'drafts_remaining',null,'allowed',true,'reset_at',null);
+    return jsonb_build_object(
+      'tier','pro','downloads_used',0,'downloads_remaining',null,'allowed',true,'reset_at',null
+    );
   end if;
   select count(*)::integer,min(u.created_at) into used,oldest
   from public.usage_logs u
-  where u.device_id=p_device_id and u.event_type='draft_created'
+  where u.device_id=p_device_id and u.event_type='pdf_export'
+    and u.user_tier='free'
     and u.created_at>now()-interval '7 days';
   return jsonb_build_object(
-    'tier','free','drafts_used',used,'drafts_remaining',greatest(0,5-used),
-    'allowed',used<5,
-    'reset_at',case when used>=5 then oldest+interval '7 days' else null end
+    'tier','free','downloads_used',used,
+    'downloads_remaining',greatest(0,3-used),
+    'allowed',used<3,
+    'reset_at',case when used>=3 then oldest+interval '7 days' else null end
   );
 end;
 $$;
 
--- The cap is enforced atomically in the database, not by a client-side counter.
+-- Drafts are unlimited for both tiers. This event is analytics only and carries
+-- no document fields or content.
 create or replace function public.create_draft(p_device_id uuid,p_key text default null)
+returns jsonb language plpgsql security definer set search_path = public,pg_temp as $$
+declare pro boolean := false; tier text := 'free';
+begin
+  if p_device_id is null then raise exception 'Device setup is unavailable'; end if;
+  if p_key is not null then
+    select exists(select 1 from public.pro_keys k
+      where k.activation_key=upper(trim(p_key)) and k.bound_device_id=p_device_id
+        and k.is_active and k.expires_at>now()) into pro;
+  end if;
+  if pro then tier:='pro'; end if;
+  insert into public.usage_logs(device_id,user_tier,event_type)
+  values(p_device_id,tier,'draft_created');
+  return jsonb_build_object('allowed',true,'tier',tier);
+end;
+$$;
+
+-- Reserve each Free PDF export atomically so concurrent tabs cannot exceed the
+-- rolling seven-day allowance. Pro keys remain unlimited.
+create or replace function public.reserve_download(p_device_id uuid,p_key text default null)
 returns jsonb language plpgsql security definer set search_path = public,pg_temp as $$
 declare pro boolean := false; used integer := 0; oldest timestamptz;
 begin
@@ -185,20 +209,29 @@ begin
   end if;
   if pro then
     insert into public.usage_logs(device_id,user_tier,event_type)
-    values(p_device_id,'pro','draft_created');
-    return jsonb_build_object('allowed',true,'remaining',null,'reset_at',null,'tier','pro');
+    values(p_device_id,'pro','pdf_export');
+    return jsonb_build_object(
+      'tier','pro','downloads_used',0,'downloads_remaining',null,'allowed',true,'reset_at',null
+    );
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_device_id::text,0));
   select count(*)::integer,min(u.created_at) into used,oldest
   from public.usage_logs u
-  where u.device_id=p_device_id and u.event_type='draft_created'
+  where u.device_id=p_device_id and u.event_type='pdf_export'
+    and u.user_tier='free'
     and u.created_at>now()-interval '7 days';
-  if used>=5 then
-    return jsonb_build_object('allowed',false,'remaining',0,'reset_at',oldest+interval '7 days','tier','free');
+  if used>=3 then
+    return jsonb_build_object(
+      'tier','free','downloads_used',used,'downloads_remaining',0,'allowed',false,
+      'reset_at',oldest+interval '7 days'
+    );
   end if;
   insert into public.usage_logs(device_id,user_tier,event_type)
-  values(p_device_id,'free','draft_created');
-  return jsonb_build_object('allowed',true,'remaining',greatest(0,4-used),'reset_at',null,'tier','free');
+  values(p_device_id,'free','pdf_export');
+  return jsonb_build_object(
+    'tier','free','downloads_used',used+1,'downloads_remaining',greatest(0,2-used),
+    'allowed',true,'reset_at',null
+  );
 end;
 $$;
 
@@ -209,7 +242,7 @@ returns void language plpgsql security definer set search_path = public,pg_temp 
 declare tier text := 'free';
 begin
   if p_device_id is null or p_event_type is null
-     or p_event_type not in ('page_view','pdf_export','job_click','heartbeat') then
+     or p_event_type not in ('page_view','job_click','heartbeat') then
     raise exception 'Unsupported usage event';
   end if;
   if p_event_type='job_click' then
@@ -262,6 +295,7 @@ revoke execute on function public.verify_pro_key(text,uuid) from public;
 revoke execute on function public.activate_pro_key(text,uuid) from public;
 revoke execute on function public.get_usage_status(uuid,text) from public;
 revoke execute on function public.create_draft(uuid,text) from public;
+revoke execute on function public.reserve_download(uuid,text) from public;
 revoke execute on function public.record_usage(text,uuid,uuid,text) from public;
 revoke execute on function public.get_whatsapp_number() from public;
 revoke execute on function public.admin_stats() from public;
@@ -270,6 +304,7 @@ grant execute on function public.verify_pro_key(text,uuid) to anon,authenticated
 grant execute on function public.activate_pro_key(text,uuid) to anon,authenticated;
 grant execute on function public.get_usage_status(uuid,text) to anon,authenticated;
 grant execute on function public.create_draft(uuid,text) to anon,authenticated;
+grant execute on function public.reserve_download(uuid,text) to anon,authenticated;
 grant execute on function public.record_usage(text,uuid,uuid,text) to anon,authenticated;
 grant execute on function public.get_whatsapp_number() to anon,authenticated;
 grant execute on function public.admin_stats() to authenticated;

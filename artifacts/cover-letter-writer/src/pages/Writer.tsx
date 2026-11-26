@@ -8,7 +8,7 @@ import { PricingModal } from '@/components/PricingModal';
 import { JobsDrawer } from '@/components/JobsDrawer';
 import { AdSlot } from '@/components/AdSlot';
 import { PagePreview, PAGE_DIMS } from '@/components/PagePreview';
-import { configured, createDraft, getLicenseStatus, getUsageStatus, recordEvent, startPresence, type Vacancy } from '@/lib/backend';
+import { configured, createDraft, getLicenseStatus, getUsageStatus, recordEvent, reserveDownload, startPresence, type UsageStatus, type Vacancy } from '@/lib/backend';
 import { createLetter, measurePages, replacePlaceholders, safeHtml, wordCount, type Letter, type PaperSize } from '@/lib/document';
 
 const FREE_SNIPPETS = ['To Whom It May Concern,', 'Dear Hiring Manager,', 'Thank you for your time and consideration.', 'Sincerely,'];
@@ -27,7 +27,6 @@ const hasPh = (v: string) => /\[[^\]\n]+\]/.test(v);
 const noAssist = { autoComplete: 'off', autoCorrect: 'off', spellCheck: false } as const;
 
 type Status = 'checking' | 'free' | 'pro' | 'unknown';
-  type UsageStatus = { tier: 'free' | 'pro'; draftsUsed: number; draftsRemaining: number | null; resetAt: string | null; allowed: boolean; fallback?: boolean };
 type CmdState = { bold: boolean; italic: boolean; underline: boolean; list: boolean; align: 'left' | 'center' | 'right' };
 
 function paintHighlights(root: HTMLElement | null) {
@@ -77,9 +76,7 @@ export default function Writer() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLFormElement>(null);
   const savedRange = useRef<Range | null>(null);
-  const draftReserved = useRef(false);
-  const reservePromise = useRef<Promise<boolean> | null>(null);
-  const draftAllowed = useRef(true);
+  const draftStarted = useRef(false);
   const pro = status === 'pro';
 
   // License + anonymous presence (no letter data involved)
@@ -97,7 +94,7 @@ export default function Writer() {
             setLetter((current) => current.senderName.trim() ? current : { ...current, senderName: license.userName! });
           } else {
             const currentUsage = await getUsageStatus();
-            if (alive) { setUsage(currentUsage); draftAllowed.current = currentUsage.allowed; setUsageError(false); }
+            if (alive) { setUsage(currentUsage); setUsageError(false); }
           }
         })
         .catch(() => { if (alive) setStatus('unknown'); });
@@ -105,8 +102,8 @@ export default function Writer() {
     verify();
     const timer = window.setInterval(verify, 60000);
     window.addEventListener('focus', verify);
-    getUsageStatus().then((value) => { if (alive) { setUsage(value); draftAllowed.current = value.allowed; setUsageError(false); } })
-      .catch(() => { if (alive) { setUsageError(true); draftAllowed.current = true; } })
+    getUsageStatus().then((value) => { if (alive) { setUsage(value); setUsageError(false); } })
+      .catch(() => { if (alive) setUsageError(true); })
       .finally(() => { if (alive) setUsageLoading(false); });
     if (configured) recordEvent('page_view').catch(() => undefined);
     const stopPresence = configured ? startPresence() : undefined;
@@ -151,35 +148,16 @@ export default function Writer() {
 
   const set = <K extends keyof Letter>(k: K, v: Letter[K]) => setLetter((l) => ({ ...l, [k]: v }));
 
-  function reserveCurrentDraft(): Promise<boolean> {
-    if (pro || draftReserved.current) return Promise.resolve(true);
-    if (reservePromise.current) return reservePromise.current;
-    reservePromise.current = createDraft().then((result) => {
-      if (!result.allowed) {
-        draftAllowed.current = false;
-      setUsage((old) => old ? { ...old, allowed: false, draftsRemaining: result.remaining, resetAt: result.resetAt, fallback: result.fallback } : old);
-        setNotice({ kind: 'err', text: 'Your free draft limit has been reached. Try again after the reset, or activate Pro for unlimited drafts.' });
-        return false;
-      }
-      draftReserved.current = true;
-      draftAllowed.current = true;
-      setUsage((old) => old ? { ...old, draftsUsed: old.draftsUsed + 1, draftsRemaining: result.remaining, resetAt: result.resetAt, allowed: true, fallback: result.fallback } : old);
-      setUsageError(false);
-      return true;
-    }).catch(() => {
-      setUsageError(true);
-      setNotice({ kind: 'err', text: 'The draft limit could not be checked. Please retry before starting a new free draft.' });
-      return false;
-    }).finally(() => { reservePromise.current = null; });
-    return reservePromise.current;
+  function trackDraftStart() {
+    if (draftStarted.current) return;
+    draftStarted.current = true;
+    void createDraft().catch(() => undefined);
   }
 
-  async function editDraft(action: () => void): Promise<boolean> {
-    if (usageLoading && !pro) { setNotice({ kind: 'err', text: 'Checking your free draft allowance. Please wait a moment.' }); return false; }
-    if (!pro && usage?.allowed === false) { draftAllowed.current = false; setNotice({ kind: 'err', text: 'Your free draft limit has been reached. Activate Pro or return after the reset.' }); setBodyVersion((v) => v + 1); return false; }
-    if (!(await reserveCurrentDraft())) { setBodyVersion((v) => v + 1); return false; }
+  function editDraft(action: () => void): Promise<boolean> {
+    trackDraftStart();
     action();
-    return true;
+    return Promise.resolve(true);
   }
 
   const syncBody = useCallback(() => {
@@ -264,8 +242,8 @@ export default function Writer() {
   }
 
   async function resetLetter() {
-    draftReserved.current = false;
-    if (!(await reserveCurrentDraft())) { draftReserved.current = false; setResetOpen(false); return; }
+    draftStarted.current = false;
+    trackDraftStart();
     setLetter(createLetter());
     savedRange.current = null;
     setBodyVersion((v) => v + 1);
@@ -276,14 +254,36 @@ export default function Writer() {
 
   async function download() {
     if (downloading) return;
+    if (!pro && usageLoading) {
+      setNotice({ kind: 'err', text: 'Checking your Free download allowance. Please try again in a moment.' });
+      return;
+    }
+    if (!pro && usage?.allowed === false) {
+      openPricing();
+      return;
+    }
     setDownloading(true);
     setNotice(null);
     try {
-      const { downloadPdf } = await import('@/lib/pdf');
-      await downloadPdf(letter, size, pro);
-      if (configured) recordEvent('pdf_export').catch(() => undefined);
-    } catch {
-      setNotice({ kind: 'err', text: 'The PDF could not be created. Your letter is still here, so please try again.' });
+      const { buildPdf, savePdf } = await import('@/lib/pdf');
+      const file = buildPdf(letter, size, pro);
+      const reservation = await reserveDownload(pro ? 'pro' : 'free');
+      setUsage(reservation);
+      setUsageError(false);
+      if (!reservation.allowed) {
+        setNotice({ kind: 'err', text: 'You have used all 3 Free downloads this week. Drafting remains unlimited; upgrade to Pro for more PDF exports.' });
+        openPricing();
+        return;
+      }
+      savePdf(reservation.tier === (pro ? 'pro' : 'free')
+        ? file
+        : buildPdf(letter, size, reservation.tier === 'pro'));
+      if (reservation.tier === 'free' && reservation.downloadsRemaining === 0) {
+        setNotice({ kind: 'ok', text: 'This was your third Free download this week. You can keep drafting and editing; upgrade to Pro for more PDF exports.' });
+        openPricing();
+      }
+    } catch (error) {
+      setNotice({ kind: 'err', text: error instanceof Error ? error.message : 'The PDF could not be created. Your letter is still here, so please try again.' });
     } finally {
       setDownloading(false);
     }
@@ -305,7 +305,6 @@ export default function Writer() {
         placeholder={ph}
         aria-label={label}
         onChange={(e) => { const value = e.target.value; void editDraft(() => set(k, value)); }}
-        disabled={!pro && (usageLoading || usage?.allowed === false)}
         inputMode={extra?.inputMode}
         {...noAssist}
         autoCapitalize={extra ? 'off' : 'sentences'}
@@ -345,7 +344,7 @@ export default function Writer() {
 
         {status === 'pro' && (
           <div className={`license-strip${expiresAt && new Date(expiresAt).getTime() - Date.now() < 7 * 86400000 ? ' expiring' : ''}`} data-testid="status-license">
-            <p><strong>Pro active · {customerName || 'Verified customer'}</strong><br />Unlimited local drafts · expires {expiresAt ? new Date(expiresAt).toLocaleString() : 'date unavailable'}.</p>
+            <p><strong>Pro active · {customerName || 'Verified customer'}</strong><br />Unlimited drafts and PDF downloads · expires {expiresAt ? new Date(expiresAt).toLocaleString() : 'date unavailable'}.</p>
             <button className="btn btn-sm" onClick={() => openPricing()}>Renew Pro</button>
           </div>
         )}
@@ -355,11 +354,11 @@ export default function Writer() {
             <button className="btn btn-sm btn-primary" onClick={() => openPricing(licenseTier === 'locked' ? 'device-reset' : 'purchase')}>{licenseTier === 'expired' ? 'Renew via WhatsApp' : 'Contact admin'}</button>
           </div>
         )}
-        {status === 'free' && (
+        {(status === 'free' || (status === 'unknown' && usage?.tier !== 'pro')) && (
           <div className={`usage-banner${usage?.allowed === false ? ' blocked' : ''}`} role={usage?.allowed === false ? 'alert' : 'status'} data-testid="status-free-usage">
-            <p>{usageLoading ? 'Checking your Free draft allowance…' : usageError || usage?.fallback ? <>Fallback limit · <strong>1 new local draft per 24 hours</strong>. The weekly count could not be verified.</> : <>Free plan · <strong>{usage?.draftsUsed ?? 0} of 5 drafts used</strong> in the rolling 7-day period · {usage?.draftsRemaining ?? 0} remaining. PDF downloads do not count.</>}
+            <p>{usageLoading ? 'Checking your Free download allowance…' : usageError ? 'Free drafting is unlimited. The download counter could not be checked; try again before exporting.' : usage?.fallback ? <>Local fallback · <strong>{usage?.downloadsRemaining ?? 3} of 3 free downloads left this week</strong>. Drafting and editing are unlimited.</> : <>Free plan · <strong>{usage?.downloadsRemaining ?? 3} of 3 free downloads left this week</strong>. Drafting and editing are unlimited.</>}
               {usage?.resetAt && <> Resets {new Date(usage.resetAt).toLocaleString()}.</>}
-              {usage?.allowed === false && <> The limit is reached; your current letter remains available.</>}
+              {usage?.allowed === false && <> All three downloads are used. Your next one is available after the oldest export leaves the rolling 7-day window.</>}
             </p>
             <button className="btn btn-sm" onClick={() => openPricing()}>See Pro plans</button>
           </div>
@@ -416,7 +415,6 @@ export default function Writer() {
                     aria-label="Address"
                     autoComplete="off"
                     spellCheck={false}
-                    disabled={!pro && (usageLoading || usage?.allowed === false)}
                     data-testid="input-address"
                   />
                 </div>
@@ -425,18 +423,18 @@ export default function Writer() {
               </div>
               <div className="lgroup">{field('date', 'Date', 'Date')}</div>
               <div className="lgroup">
-                <div><label className="flabel" htmlFor="f-hiringManager">Hiring manager</label><textarea id="f-hiringManager" name={`cl-manager-${bodyVersion}`} className={`multiline-field${hasPh(letter.hiringManager) ? ' has-ph' : ''}`} value={letter.hiringManager} placeholder="[Hiring Manager Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('hiringManager', v)); }} aria-label="Hiring manager" autoComplete="off" spellCheck={false} disabled={!pro && (usageLoading || usage?.allowed === false)} /></div>
-                <div><label className="flabel" htmlFor="f-company">Company</label><textarea id="f-company" name={`cl-company-${bodyVersion}`} className={`multiline-field${hasPh(letter.company) ? ' has-ph' : ''}`} value={letter.company} placeholder="[Company Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('company', v)); }} aria-label="Company" autoComplete="off" spellCheck={false} disabled={!pro && (usageLoading || usage?.allowed === false)} /></div>
+                <div><label className="flabel" htmlFor="f-hiringManager">Hiring manager</label><textarea id="f-hiringManager" name={`cl-manager-${bodyVersion}`} className={`multiline-field${hasPh(letter.hiringManager) ? ' has-ph' : ''}`} value={letter.hiringManager} placeholder="[Hiring Manager Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('hiringManager', v)); }} aria-label="Hiring manager" autoComplete="off" spellCheck={false} /></div>
+                <div><label className="flabel" htmlFor="f-company">Company</label><textarea id="f-company" name={`cl-company-${bodyVersion}`} className={`multiline-field${hasPh(letter.company) ? ' has-ph' : ''}`} value={letter.company} placeholder="[Company Name]" onChange={(e) => { const v = e.target.value; void editDraft(() => set('company', v)); }} aria-label="Company" autoComplete="off" spellCheck={false} /></div>
               </div>
               <div className="lgroup">
                 <label className="flabel" htmlFor="f-subject">Subject</label>
-                <input id="f-subject" name={`cl-subject-${bodyVersion}`} className={`lf subject${hasPh(letter.subject) ? ' has-ph' : ''}`} value={letter.subject} placeholder="Application for [Job Title]" onChange={(e) => { const value = e.target.value; void editDraft(() => set('subject', value)); }} disabled={!pro && (usageLoading || usage?.allowed === false)} {...noAssist} data-testid="input-subject" />
+                <input id="f-subject" name={`cl-subject-${bodyVersion}`} className={`lf subject${hasPh(letter.subject) ? ' has-ph' : ''}`} value={letter.subject} placeholder="Application for [Job Title]" onChange={(e) => { const value = e.target.value; void editDraft(() => set('subject', value)); }} {...noAssist} data-testid="input-subject" />
               </div>
               <div className="lgroup">{field('salutation', 'Salutation', 'Dear Hiring Manager,')}</div>
               <div
                 ref={bodyRef}
                 className="body-ed"
-                contentEditable={pro || (!usageLoading && usage?.allowed !== false)}
+                contentEditable
                 suppressContentEditableWarning
                 role="textbox"
                 aria-multiline="true"
@@ -493,7 +491,7 @@ export default function Writer() {
             <button aria-pressed={mode === 'edit'} onClick={() => setMode('edit')} aria-label="Edit" data-testid="button-mode-edit"><PenLine size={17} /></button>
             <button aria-pressed={mode === 'preview'} onClick={() => setMode('preview')} aria-label="Preview page" title="Preview page" data-testid="button-mode-preview"><Eye size={17} /></button>
           </div>
-          <button className="btn btn-primary" onClick={download} disabled={downloading} data-testid="button-download">
+          <button className="btn btn-primary" onClick={download} disabled={downloading || (!pro && usageLoading)} data-testid="button-download">
             {downloading ? <span className="spin" /> : <Download size={18} />}{downloading ? 'Preparing' : 'Download PDF'}
           </button>
         </div>
@@ -519,10 +517,10 @@ export default function Writer() {
       />
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="How your letter is handled">
         <ul className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 10, listStyle: 'none', padding: 0 }}>
-          <li><b>Memory only.</b> Letter fields live only in this tab. Local storage holds a random device ID, the validated Pro key, and a draft-limit timestamp—never letter content.</li>
+          <li><b>Memory only.</b> Letter fields live only in this tab. Local storage holds a random device ID, the validated Pro key, and Free download timestamps—never letter content.</li>
           <li><b>Never sent.</b> Letter content is not transmitted, logged, or included in error reports. The Pro customer's registered name is stored separately with the license; sender-field edits are not.</li>
           <li><b>Gone on reload.</b> Refreshing, closing, or starting a new letter discards it permanently. There is no autosave.</li>
-          <li><b>Anonymous counts.</b> We count page views, new drafts, PDF downloads and vacancy taps against the random device ID, without letter text or personal contact details.</li>
+          <li><b>Anonymous counts.</b> We count page views, draft starts, PDF downloads and vacancy taps against the random device ID, without letter text or personal contact details.</li>
           <li><b>Ads and AI.</b> Free ads load only after you choose “Show ad” and stay in a sandboxed frame. There is no AI assistance; vacancy autofill only places details into this tab's editor.</li>
         </ul>
         <div className="dialog-actions"><button className="btn btn-primary" onClick={() => setPrivacyOpen(false)} data-testid="button-privacy-close">Understood</button></div>

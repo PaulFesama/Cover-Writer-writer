@@ -50,25 +50,33 @@ keys, and reset a device binding. A new key is bound to the first browser that
 activates it. WhatsApp uses an international phone number without spaces, `+`,
 or punctuation.
 
-## Free draft limits and device ID
+## Free drafting, PDF downloads, and device ID
 
-The editor counts a draft when a user starts one. Free access allows five draft
-starts in a rolling seven-day window, enforced by a Supabase RPC when connected.
-If that count cannot be verified, the client falls back to one new draft per
-24 hours. Pro keys are checked at startup and while the tab stays open; expired
-keys are cleared from the local Pro session and return to Free.
+Drafting, editing, and starting new letters are unlimited for Free users. Free
+users may export three final PDFs in a rolling seven-day window. With Supabase
+connected, `reserve_download` enforces this per device atomically so concurrent
+tabs cannot exceed the limit. The local fallback stores only recent download
+timestamps in `localStorage`; it is used when Supabase is not configured or the
+counter is unreachable. Pro exports are unlimited. Pro keys are checked at
+startup and while the tab stays open; expired keys are cleared from the local Pro
+session and return to Free.
 
 Because free use does not require sign-in, the site creates a random first-party
-UUID in `localStorage` to keep the quota and device binding consistent. It is
-not a browser hardware fingerprint and does not collect hardware attributes.
-Clearing browser storage, switching browsers, or private browsing can create a
-new ID; this lightweight client-only ID cannot prevent deliberate quota bypass.
+UUID in `localStorage` to keep server-side download counts and device binding
+consistent. It is not a browser hardware fingerprint and does not collect
+hardware attributes. Clearing browser storage, switching browsers, or private
+browsing can create a new ID; the local fallback and client-provided device ID
+cannot prevent deliberate quota bypass.
 An administrator can reset the Pro key binding after a phone change.
+
+Free preview text cannot be selected or copied through the page UI. This is a
+casual-copy deterrent only: screenshots, browser inspection, and copies from an
+already downloaded PDF cannot be technically prevented in a client-side app.
 
 The old request for “40% Free / 60% Pro API bandwidth” is not a feature in this
 manual editor: there is no letter-generation API or request queue, so no
-generation traffic can be prioritized. The local draft limit does not send
-letter content to Supabase.
+generation traffic can be prioritized. Neither draft text nor PDF contents are
+sent to Supabase.
 
 ## Vacancies and analytics
 
@@ -87,10 +95,10 @@ RPCs do not implement per-IP abuse controls.
 ## Privacy and PDF limits
 
 The only browser-persisted writer state is a random device UUID, a Pro
-activation key, and a minimal fallback draft timestamp. Supabase separately
-stores the administrator-entered Pro customer name with the license. No letter
-fields or sender-field edits are persisted. A refreshed tab starts with a clean
-letter.
+activation key, and up to three recent Free download timestamps. Supabase
+separately stores the administrator-entered Pro customer name with the license
+and anonymous usage event categories. No letter fields or sender-field edits
+are persisted. A refreshed tab starts with a clean letter.
 
 The document preview and vector PDF use Helvetica with an Arial/sans-serif
 browser fallback. Helvetica is one of jsPDF's built-in fonts, so export does not

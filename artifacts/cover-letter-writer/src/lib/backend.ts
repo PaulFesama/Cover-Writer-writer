@@ -58,8 +58,8 @@ export type Stats = {
 };
 export type UsageStatus = {
   tier: Tier;
-  draftsUsed: number;
-  draftsRemaining: number | null;
+  downloadsUsed: number;
+  downloadsRemaining: number | null;
   resetAt: string | null;
   allowed: boolean;
   fallback?: boolean;
@@ -67,14 +67,16 @@ export type UsageStatus = {
 
 const DEVICE_KEY = 'clw.device.id';
 const LICENSE_KEY = 'clw.pro.key';
-const LAST_LOCAL_DRAFT_KEY = 'clw.local.last-draft';
+const LOCAL_DOWNLOADS_KEY = 'clw.local.downloads';
+const DOWNLOAD_LIMIT = 3;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function safeGet(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function safeSet(key: string, value: string): void {
   try { localStorage.setItem(key, value); }
-  catch { throw new Error('Browser storage is unavailable. Allow site storage to use the weekly draft limit and device-locked Pro keys.'); }
+  catch { throw new Error('Browser storage is unavailable. Allow site storage to track Free downloads and device-locked Pro keys.'); }
 }
 function safeRemove(key: string): void {
   try { localStorage.removeItem(key); } catch { /* storage may be disabled */ }
@@ -152,28 +154,43 @@ export async function activatePro(key: string): Promise<{ userName: string; expi
   safeSet(LICENSE_KEY, key.trim().toUpperCase());
   return { userName: result.user_name ?? '', expiresAt: result.expires_at ?? '' };
 }
+function localDownloadTimestamps(now = Date.now()): number[] {
+  const raw = safeGet(LOCAL_DOWNLOADS_KEY);
+  if (!raw) return [];
+  try {
+    const values: unknown = JSON.parse(raw);
+    if (!Array.isArray(values)) return [];
+    return values
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+      .filter((value) => value > now - WEEK_MS && value <= now + 60_000)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
 function localFallbackStatus(): UsageStatus {
-  const last = Number(safeGet(LAST_LOCAL_DRAFT_KEY) || 0);
+  const downloads = localDownloadTimestamps();
   const now = Date.now();
-  const allowed = !Number.isFinite(last) || now - last >= 24 * 60 * 60 * 1000;
+  const used = downloads.length;
+  const allowed = used < DOWNLOAD_LIMIT;
   return {
     // A saved key is not proof of active Pro when the network cannot verify it.
     tier: 'free',
-    draftsUsed: allowed ? 0 : 1,
-    draftsRemaining: allowed ? 1 : 0,
-    resetAt: allowed ? null : new Date(last + 24 * 60 * 60 * 1000).toISOString(),
+    downloadsUsed: used,
+    downloadsRemaining: Math.max(0, DOWNLOAD_LIMIT - used),
+    resetAt: allowed ? null : new Date(downloads[0] + WEEK_MS).toISOString(),
     allowed,
     fallback: true,
   };
 }
 function normalizeUsage(raw: {
-  tier?: string; drafts_used?: number; drafts_remaining?: number | null;
+  tier?: string; downloads_used?: number; downloads_remaining?: number | null;
   reset_at?: string | null; allowed?: boolean;
 }): UsageStatus {
   return {
     tier: raw.tier === 'pro' ? 'pro' : 'free',
-    draftsUsed: Number(raw.drafts_used ?? 0),
-    draftsRemaining: raw.drafts_remaining == null ? null : Number(raw.drafts_remaining),
+    downloadsUsed: Number(raw.downloads_used ?? 0),
+    downloadsRemaining: raw.downloads_remaining == null ? null : Number(raw.downloads_remaining),
     resetAt: raw.reset_at ?? null,
     allowed: Boolean(raw.allowed),
     fallback: false,
@@ -190,39 +207,32 @@ export async function getUsageStatus(): Promise<UsageStatus> {
     return localFallbackStatus();
   }
 }
-export async function createDraft(): Promise<{
-  allowed: boolean; remaining: number | null; resetAt: string | null; tier: Tier; fallback: boolean;
-}> {
-  if (!configured) {
-    const state = localFallbackStatus();
-    if (!state.allowed) {
-      return { allowed: false, remaining: 0, resetAt: state.resetAt, tier: 'free', fallback: true };
+export async function createDraft(): Promise<void> {
+  if (!configured) return;
+  await rpc('create_draft', { p_device_id: getDeviceId(), p_key: savedKey() });
+}
+export async function reserveDownload(tier: Tier): Promise<UsageStatus> {
+  if (configured) {
+    try {
+      const raw = await rpc<Parameters<typeof normalizeUsage>[0]>('reserve_download', {
+        p_device_id: getDeviceId(), p_key: savedKey(),
+      });
+      return normalizeUsage(raw);
+    } catch {
+      // A verified Pro session remains unlimited if the counter service is
+      // temporarily unavailable. Free users use a local, document-free ledger.
+      if (tier === 'pro') {
+        return { tier: 'pro', downloadsUsed: 0, downloadsRemaining: null, resetAt: null, allowed: true, fallback: true };
+      }
     }
-    safeSet(LAST_LOCAL_DRAFT_KEY, String(Date.now()));
-    return {
-      allowed: true, remaining: 0, resetAt: null, tier: 'free', fallback: true,
-    };
   }
-  try {
-    const raw = await rpc<{ allowed: boolean; remaining: number | null; reset_at: string | null; tier?: Tier }>(
-      'create_draft', { p_device_id: getDeviceId(), p_key: savedKey() },
-    );
-    return {
-      allowed: raw.allowed, remaining: raw.remaining, resetAt: raw.reset_at,
-      tier: raw.tier === 'pro' ? 'pro' : 'free', fallback: false,
-    };
-  } catch {
-    // When weekly server accounting cannot be reached, fail safely to one
-    // locally tracked draft per 24 hours; never persist the document itself.
-    const state = localFallbackStatus();
-    if (!state.allowed) {
-      return { allowed: false, remaining: 0, resetAt: state.resetAt, tier: 'free', fallback: true };
-    }
-    safeSet(LAST_LOCAL_DRAFT_KEY, String(Date.now()));
-    return {
-      allowed: true, remaining: 0, resetAt: null, tier: 'free', fallback: true,
-    };
+  if (tier === 'pro') {
+    return { tier: 'pro', downloadsUsed: 0, downloadsRemaining: null, resetAt: null, allowed: true, fallback: true };
   }
+  const before = localFallbackStatus();
+  if (!before.allowed) return before;
+  safeSet(LOCAL_DOWNLOADS_KEY, JSON.stringify([...localDownloadTimestamps(), Date.now()]));
+  return localFallbackStatus();
 }
 export async function listVacancies(): Promise<Vacancy[]> {
   return rpc<Vacancy[]>('list_vacancies', {
@@ -235,7 +245,7 @@ export async function getWhatsAppNumber(): Promise<string | null> {
     ? result.replace(/\D/g, '') : null;
 }
 export async function recordEvent(
-  type: 'page_view' | 'pdf_export' | 'job_click',
+  type: 'page_view' | 'job_click',
   vacancyId?: string,
 ): Promise<void> {
   if (!configured) return;

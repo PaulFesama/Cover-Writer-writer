@@ -528,6 +528,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .preview-wrap { padding: 8px 0 24px; }
 .preview-stage { position: relative; margin: 0 auto; }
 .page { position: absolute; top: 0; left: 0; transform-origin: top left; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-paper); padding: 72px; color: #1b1d21; font-family: Helvetica, Arial, sans-serif; }
+.page.preview-no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .page .blk { font-size: 11px; line-height: 16.5px; white-space: pre-wrap; word-wrap: break-word; }
 .page .blk.subj { font-size: 14px; line-height: 21px; font-weight: 700; }
 .page .blk.bul { padding-left: 14px; position: relative; }

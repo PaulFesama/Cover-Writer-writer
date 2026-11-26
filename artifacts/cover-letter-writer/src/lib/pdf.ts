@@ -2,9 +2,10 @@ import { jsPDF } from 'jspdf';
 import { layoutLetter, type Letter, type PaperSize, type TextRun, PAGE } from './document';
 
 type Style = 'normal' | 'bold' | 'italic' | 'bolditalic';
+export type PreparedPdf = { blob: Blob; filename: string };
 const styleFor = (run: TextRun): Style => run.bold ? (run.italic ? 'bolditalic' : 'bold') : run.italic ? 'italic' : 'normal';
 
-export function downloadPdf(letter: Letter, size: PaperSize, pro: boolean): void {
+export function buildPdf(letter: Letter, size: PaperSize, pro: boolean): PreparedPdf {
   const dimensions = PAGE[size];
   const pdf = new jsPDF({
     unit: 'px', format: [dimensions.width, dimensions.height],
@@ -48,7 +49,19 @@ export function downloadPdf(letter: Letter, size: PaperSize, pro: boolean): void
     .trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80);
   const sender = clean(letter.senderName), company = clean(letter.company);
   const filename = sender && company ? `${sender}_${company}_Cover_Letter.pdf` : 'Cover_Letter.pdf';
-  // No author metadata or remote render call. File is created locally in RAM.
+  // Build locally first; the caller reserves the Free quota before starting download.
   pdf.setProperties({ title: 'Cover Letter', creator: 'Cover Letter Writer' });
-  pdf.save(filename);
+  return { blob: pdf.output('blob'), filename };
+}
+
+export function savePdf(file: PreparedPdf): void {
+  const url = URL.createObjectURL(file.blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = file.filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -61,7 +61,9 @@ Supabase vacancies and Pro licenses, and an authenticated administrator dashboar
 - Clearing browser storage changes the license identity; an admin must reset its binding.
 - Sender address appears below the name and stays in tab memory like all letter fields.
 - Anonymous counters are estimates; public launch needs abuse and consent configuration.
-- The manual editor has a 5-draft rolling quota; it has no AI service or generation queue.
+- Free drafting is unlimited; three PDF exports are allowed per rolling seven days.
+- Preview text selection is disabled for Free users as a casual-copy deterrent only.
+- The manual editor has no AI service or generation queue.
 
 ## Pointers
 

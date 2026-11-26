@@ -26,8 +26,8 @@ export function PricingModal({ open, onClose, purpose = 'purchase' }: { open: bo
   return (
     <Modal open={open} onClose={onClose} title={purpose === 'device-reset' ? 'Reset Pro device lock' : 'A little more room to write'} description={purpose === 'device-reset' ? 'Contact the administrator to move your key to a new phone. Do not send your letter.' : 'One-time access on this device. Your letter stays entirely in your browser.'}>
       {purpose === 'purchase' && <div className="pricing-options">
-        <div className="price-option"><span><strong>K15</strong><span>1 month · K15/month · unlimited drafts</span></span></div>
-        <div className="price-option"><span><strong>K21</strong><span>3 months · K7/month · K21 total</span></span></div>
+        <div className="price-option"><span><strong>K15</strong><span>1 month · K15/month · unlimited drafts and PDF downloads</span></span></div>
+        <div className="price-option"><span><strong>K21</strong><span>3 months · K7/month · K21 total · unlimited drafts and PDF downloads</span></span></div>
       </div>}
       {!configured ? <div className="alert info"><WifiOff size={18} />Pricing contact is unavailable while the service is disconnected.</div>
         : loading ? <div className="skel" style={{ height: 48, marginTop: 12 }} aria-label="Loading WhatsApp contact" />

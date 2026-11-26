@@ -23,8 +23,11 @@ export function PagePreview({ letter, size, pro }: { letter: Letter; size: Paper
   return (
     <div className="preview-wrap" ref={wrapRef}>
       {Array.from({ length: layout.pages }, (_, index) => (
-        <div key={index} className="preview-stage" style={{ width: dims.w * scale, height: dims.h * scale, marginBottom: 16 }}>
-          <div className="page" aria-label={`${dims.label}, page ${index + 1} of ${layout.pages}`}
+          <div key={index} className="preview-stage" style={{ width: dims.w * scale, height: dims.h * scale, marginBottom: 16 }}>
+          <div className={`page${pro ? '' : ' preview-no-select'}`} aria-label={`${dims.label}, page ${index + 1} of ${layout.pages}`}
+            onCopy={pro ? undefined : (event) => event.preventDefault()}
+            onCut={pro ? undefined : (event) => event.preventDefault()}
+            onDragStart={pro ? undefined : (event) => event.preventDefault()}
             style={{ position: 'relative', width: dims.w, height: dims.h, minHeight: dims.h, padding: 0, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
             {layout.lines.filter(line => line.page === index + 1).map((line, i) => (
               <div key={i} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>

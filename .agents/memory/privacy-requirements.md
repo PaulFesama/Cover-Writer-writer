@@ -11,14 +11,14 @@ reporting, advertising scripts, and any AI feature.
 
 **How to apply:** Keep service interfaces narrowly typed; isolate advertisements
 from the editor DOM. Persist only a random device UUID, a Pro activation key, and
-a local fallback draft timestamp. Supabase may hold the administrator-entered
+up to three recent local PDF-export timestamps for Free-tier quota fallback. Supabase may hold the administrator-entered
 Pro customer's registered name with their key, but never the letter's contents
 or sender-field edits. Treat that license profile as a separate, explicit
 product record.
 
 The user requested Supabase rather than the project's built-in database and
 GitHub Pages for hosting; Supabase Auth for admin access is permitted. The user
-chose manual/local draft counting instead of AI letter generation. Keep any
+chose manual letter editing with unlimited Free drafts, not AI generation. Keep any
 future generation API out unless the user explicitly changes the no-transmission
 boundary.
 
