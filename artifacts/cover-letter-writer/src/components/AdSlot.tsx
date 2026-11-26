@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { adConfig } from '@/lib/backend';
 
-/** Mounted only when license status has resolved to free. Unmounting removes the iframe and its JS realm. */
+/** Only mounted for Free users; the ad script stays in an opaque sandboxed frame. */
 export function AdSlot() {
   const [consent, setConsent] = useState(false);
   if (!adConfig) return null;

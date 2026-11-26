@@ -1,102 +1,115 @@
-# Cover Letter Writer
+# Cover Letter Writer setup
 
-The writer runs without a backend. Document data never leaves the browser and is
-never saved. Supabase enables only vacancies, Pro licensing, anonymous counters,
-and the protected admin dashboard.
+The editor is a manual, client-side writing tool. Letter text, names, job details,
+and personal contact information stay in tab memory. There is no AI generation,
+document upload, autosave, or document data in analytics.
 
-## Connect Supabase
+## GitHub Pages
 
-1. Create a Supabase project you control.
-2. Run `public/supabase-setup.sql` once in a fresh project's SQL Editor. The script
-   is transactional; do not rerun it over an already initialized schema.
-3. Add these Replit Secrets:
-   - `VITE_SUPABASE_URL`: HTTPS Supabase project URL.
-   - `VITE_SUPABASE_ANON_KEY`: anon / publishable key. **Never a service-role key.**
-   - `VITE_GOOGLE_ADS_CLIENT_ID`: optional `ca-pub-…` publisher ID.
-   - `VITE_GOOGLE_ADS_SLOT_ID`: optional numeric slot ID.
-4. Restart the web workflow after changing values; Vite embeds `VITE_*` values at
-   build time. Publish again after changing production values.
-5. Create an email/password user in Supabase Authentication. Assign its trusted
-   `app_metadata.role` to `admin` with the commented SQL at the end of the setup
-   file. Sign out and back in to refresh its claims.
-6. Open `/admin`. Supabase RLS, not merely the route, enforces admin privileges.
-   Admin auth sessions are kept in RAM, so refresh requires signing in again.
-   Disable public email signup if it is not otherwise needed.
+1. Push the repository to GitHub and choose **Settings → Pages → Build and
+   deployment → GitHub Actions**.
+2. Add the following repository Actions secrets:
+   - `VITE_SUPABASE_URL`: HTTPS URL for the Supabase project.
+   - `VITE_SUPABASE_ANON_KEY`: Supabase anon / publishable key.
+   - Optional `VITE_GOOGLE_ADS_CLIENT_ID` and `VITE_GOOGLE_ADS_SLOT_ID`: publisher and responsive banner IDs.
+3. Never put a Supabase service-role key in GitHub Actions or any `VITE_*` setting.
+   Browser build values are public by design; table access is protected by RLS.
+4. Push to `main` or run **Deploy to GitHub Pages** manually from Actions.
+5. Use the hash route `/#/admin`; the deploy workflow builds relative assets and
+   sends the root `dist/` folder to Pages. The first Pages deployment may need
+   the repository's Pages source set to GitHub Actions.
 
-No Replit database is used. Publishing does not apply SQL to external Supabase:
-run this setup in the target Supabase project yourself.
+The workflow deploys the static app, not your Supabase schema. Run the SQL setup
+once in the Supabase SQL Editor before using connected features.
 
-## Exact Arial vector PDFs
+## Supabase and admin
 
-The editor requests system Arial, with a sans-serif fallback. Exact embedded Arial
-PDFs require licensed TrueType files that you are entitled to distribute/embed:
+1. Create a Supabase project, then run the repository-root `supabase_setup.sql`
+   in its SQL Editor.
+2. In Supabase Authentication, create an administrator email/password account.
+3. Set trusted `app_metadata.role` to `admin` with the commented SQL at the end
+   of the setup script. Use the Auth user's UUID. Do not use editable
+   `user_metadata`. Sign out and back in to refresh the token.
+4. Add the same project URL and anon/publishable key as Replit Secrets if using
+   the Replit Preview; the GitHub Actions secrets only configure Pages builds.
+   For Preview ads, add `VITE_GOOGLE_ADS_CLIENT_ID` and
+   `VITE_GOOGLE_ADS_SLOT_ID` there as well.
+5. Open `/admin` in Preview or `/#/admin` on Pages. Admin sessions stay in RAM
+   and will require sign-in again after a reload.
 
-```
-public/fonts/arial.ttf
-public/fonts/arialbd.ttf
-public/fonts/ariali.ttf
-public/fonts/arialbi.ttf
-```
+The script creates `app_settings`, `pro_keys`, `vacancies`, and `usage_logs`;
+it does not drop or overwrite the earlier `analytics_events`, `active_sessions`,
+`pro_licenses`, or `job_listings` tables. Existing rows in those older tables
+are left untouched.
 
-No proprietary fonts are bundled without a license. Without these files, the
-download flow explicitly asks permission to use Helvetica rather than silently
-claiming the PDF uses Arial. Body/header are 11 CSS px = 8.25 pt; subject is 14
-CSS px = 10.5 pt. jsPDF is loaded only when downloading. All PDF text is vector,
-with bold, italic, underline, bullets, alignment, and multi-page wrapping.
+## Plans and WhatsApp
 
-## Privacy boundaries
+The administrator can create one-month keys (30 days, K15) and three-month keys
+(90 days, K21 total), set the WhatsApp number, manage vacancies, extend or revoke
+keys, and reset a device binding. A new key is bound to the first browser that
+activates it. WhatsApp uses an international phone number without spaces, `+`,
+or punctuation.
 
-- React state and editor DOM are the only document storage.
-- No document autosave, cookies, sessionStorage, database writes, or AI requests.
-- Only a random validated Pro verification token is kept in localStorage.
-- The device fingerprint is a SHA-256 hash of that random browser token. It does
-  not collect hardware attributes or claim to identify a physical device.
-- Clearing site storage, switching browsers, or private browsing creates a new
-  identity and requires an administrator to reset the license binding.
-- This is browser-bound activation, not tamper-proof hardware DRM. A user who
-  deliberately copies the bearer token can copy their browser identity.
-- Letter text is never passed into analytics. Events have only an enum and
-  optional vacancy UUID. Presence uses a fresh random RAM-only UUID per tab.
-- Like all network services, Supabase and its infrastructure can process network
-  metadata such as IP addresses independently of these application tables.
-- No service worker, client document cache, or document URL parameters are used.
-- Browsers/OS clipboard, extensions, screenshots, print spoolers, PDF downloads,
-  and keyboard input services are outside the app's storage boundary.
+## Free draft limits and device ID
 
-## Ads
+The editor counts a draft when a user starts one. Free access allows five draft
+starts in a rolling seven-day window, enforced by a Supabase RPC when connected.
+If that count cannot be verified, the client falls back to one new draft per
+24 hours. Pro keys are checked at startup and while the tab stays open; expired
+keys are cleared from the local Pro session and return to Free.
 
-Ads are opt-in for Free users and only load after license verification resolves.
-No Google script is ever loaded into the editor page. The ad code runs inside an
-opaque-origin sandboxed iframe with only `allow-scripts`, never
-`allow-same-origin`, and receives only the public publisher and slot IDs. It
-cannot access letter DOM or parent storage. Pro activation unmounts the entire
-iframe, disposing its scripts.
+Because free use does not require sign-in, the site creates a random first-party
+UUID in `localStorage` to keep the quota and device binding consistent. It is
+not a browser hardware fingerprint and does not collect hardware attributes.
+Clearing browser storage, switching browsers, or private browsing can create a
+new ID; this lightweight client-only ID cannot prevent deliberate quota bypass.
+An administrator can reset the Pro key binding after a phone change.
 
-The strict sandbox can cause AdSense not to fill. Never weaken it to make ads
-work: use a separately hosted, cross-origin ad page if AdSense requires more
-capabilities. Real ad delivery depends on publisher approval, consent/compliance
-requirements, browser restrictions, and AdSense support for the integration.
-The opt-in prompt is not a substitute for a Google-certified CMP where required.
-Do not put real personal data into advertising configuration or admin notes.
+The old request for “40% Free / 60% Pro API bandwidth” is not a feature in this
+manual editor: there is no letter-generation API or request queue, so no
+generation traffic can be prioritized. The local draft limit does not send
+letter content to Supabase.
 
-## Operations and limitations
+## Vacancies and analytics
 
-- `/` is the writer; `/admin` is lazy-loaded. Vite's SPA fallback supports direct
-  route navigation. The artifact's managed build/serve workflow provides routing.
-- No fake vacancies, licenses, counters, or demo admin bypass are shipped.
-- Active-user counts use 30-second heartbeats and a 90-second activity window;
-  admin counters refresh every 30 seconds. Today means UTC.
-- RLS masks Pro vacancy details at the RPC/database boundary, not CSS alone.
-- Activation uses `SELECT … FOR UPDATE` to avoid two devices claiming one key.
-- Anonymous analytics are aggregate estimates, not fraud-proof billing counters.
-  Add Supabase Edge/API abuse controls and rate limiting before high-volume
-  public exposure. SQL RPCs alone cannot provide strong per-IP rate limits.
-- Admin lists show the most recent 500 records to bound memory use.
-- Before a public launch, configure provider retention, backups, abuse protection,
-  AdSense consent requirements, and validate the SQL in your actual project.
+Free users receive all public vacancies and at most four Pro-only title teasers;
+the database function does not return hidden company, description, or due-date
+values. Pro users receive full active listings. Applying with a vacancy updates
+the in-memory letter only. Analytics contains event category, a random device
+UUID, and optional vacancy ID—not a letter or any written text.
+
+Active counts use a 90-second heartbeat window and unique device IDs; daily
+active users use UTC midnight. Page views show today, rolling seven-day, and
+all-time counts. Analytics rows are retained for these totals and are not pruned.
+This is approximate, not a billing or fraud prevention measure. Public Supabase
+RPCs do not implement per-IP abuse controls.
+
+## Privacy and PDF limits
+
+The only browser-persisted writer state is a random device UUID, a Pro
+activation key, and a minimal fallback draft timestamp. Supabase separately
+stores the administrator-entered Pro customer name with the license. No letter
+fields or sender-field edits are persisted. A refreshed tab starts with a clean
+letter.
+
+For exact Arial vector PDF output, supply licensed Arial TrueType files at
+`artifacts/cover-letter-writer/public/fonts/arial.ttf`, `arialbd.ttf`,
+`ariali.ttf`, and `arialbi.ttf`. These proprietary fonts are not bundled.
+Without them, PDF export asks before substituting Helvetica.
+
+AdSense IDs are optional. Free users see a consent card; the asynchronous ad
+script loads only after they choose “Show ad” and only inside an opaque-origin,
+sandboxed iframe. Pro users never mount the ad component. The iframe cannot
+access the writer DOM or browser storage. Review Google's consent/AdSense
+requirements and use a certified consent tool where applicable; a simple opt-in
+is not a replacement for a required CMP.
+
+The administrator-entered Pro customer name is stored with its Pro key so the
+app can show the license profile and prefill the sender field in RAM. It is
+separate from the sender name typed into the letter.
 
 ## Commands
 
-Use the managed `artifacts/cover-letter-writer: web` workflow to run the app.
-Run `pnpm --filter @workspace/cover-letter-writer run typecheck` for static checks.
-The production build is managed with the artifact-provided `PORT` and `BASE_PATH`.
+- Replit Preview: run the managed `artifacts/cover-letter-writer: web` workflow.
+- Static GitHub Pages build: `pnpm --filter @workspace/cover-letter-writer run build:pages`
+- TypeScript check: `pnpm --filter @workspace/cover-letter-writer run typecheck`

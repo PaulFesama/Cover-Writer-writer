@@ -1,1 +1,1 @@
-- [Privacy and licensing requirements](privacy-requirements.md) — document content must remain RAM-only; browser-bound Pro tokens are the only persistent writer data.
+- [Privacy and licensing requirements](privacy-requirements.md) — letters remain RAM-only; only separate license/device metadata may persist, and no AI text generation is authorized.

@@ -432,17 +432,17 @@
 
 /* ===== Cover Letter Writer: quiet desk ===== */
 :root {
-  --canvas: #e9eaed;
-  --canvas-deep: #dfe1e5;
-  --paper: #fdfdfc;
-  --ink: #1f2329;
-  --ink-soft: #565c66;
-  --ink-faint: #858b95;
-  --line: #cfd2d8;
-  --line-strong: #b5b9c1;
-  --accent: #24506b;       /* fountain-pen ink */
-  --accent-soft: #e3ecf2;
-  --accent-ink: #1a3d52;
+  --canvas: #e8ece8;
+  --canvas-deep: #dce3dd;
+  --paper: #fffefa;
+  --ink: #252d29;
+  --ink-soft: #56645c;
+  --ink-faint: #7e8b82;
+  --line: #cbd5cc;
+  --line-strong: #aebdb1;
+  --accent: #315e4c;
+  --accent-soft: #e3eee7;
+  --accent-ink: #234735;
   --ok: #2f7a4b; --ok-soft: #e4f2e8;
   --warn: #9a6512; --warn-soft: #fbf0d9;
   --danger: #a8352b; --danger-soft: #f8e6e3;
@@ -574,6 +574,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .job .meta { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
 .job p { font-size: 14px; line-height: 1.5; color: var(--ink-soft); margin-top: 10px; }
 .job .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.job .description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .locked-card { position: relative; overflow: hidden; }
 .locked-card .ghost { filter: blur(5px); user-select: none; pointer-events: none; }
 .ghost-line { height: 10px; border-radius: 4px; background: var(--canvas-deep); margin-bottom: 8px; }
@@ -609,6 +610,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .badge.active { color: var(--ok); background: var(--ok-soft); border-color: #c3e0cc; }
 .badge.revoked { color: var(--danger); background: var(--danger-soft); border-color: #ecc5bf; }
 .badge.free { color: var(--ink-soft); background: var(--canvas); border-color: var(--line); }
+.badge.pro { color: var(--accent-ink); background: var(--accent-soft); border-color: #c4d6c8; }
 .keytxt { font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
 .small { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
 .list { display: flex; flex-direction: column; gap: 10px; }
@@ -620,4 +622,30 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .statusbar-in > div:first-child { width: 100%; flex-direction: row !important; align-items: center; justify-content: space-between; }
   .statusbar-in > .btn-primary { flex: 1; }
   .desk { padding-bottom: 170px; }
+}
+
+.license-strip { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin: 2px 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.license-strip p { font-size:13px; color:var(--ink-soft); line-height:1.45; margin:0; }
+.license-strip strong { color:var(--ink); }
+.license-strip.expiring { background:var(--warn-soft); border-color:#ead6ae; }
+.usage-banner { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; margin:0 0 12px; background:var(--accent-soft); border:1px solid #c4d6c8; border-radius:12px; font-size:13px; line-height:1.45; }
+.usage-banner.blocked { background:var(--warn-soft); border-color:#ead6ae; }
+.usage-banner p { margin:0; color:var(--ink-soft); }
+.multiline-field { display:block; width:100%; min-height:54px; resize:vertical; border:0; background:transparent; font:400 11px/16.5px Arial,sans-serif; color:var(--ink); padding:4px; margin:0 -4px; border-radius:3px; }
+.multiline-field:focus { outline:none; background:#f2f6f3; box-shadow:inset 0 -1px 0 var(--accent); }
+.pricing-options { display:grid; grid-template-columns:1fr; gap:10px; margin:16px 0; }
+.price-option { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px; background:var(--paper); border:1px solid var(--line); border-radius:12px; }
+.price-option strong { font-size:18px; color:var(--ink); }
+.price-option span { display:block; font-size:12px; color:var(--ink-soft); margin-top:3px; }
+.admin-section { margin-top:18px; }
+.admin-form-grid { display:grid; grid-template-columns:1fr; gap:0 12px; }
+.key-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+.key-actions .btn { min-height:38px; }
+.mono-value { font-family:"Courier New",monospace; overflow-wrap:anywhere; }
+.pro-expiry { font-size:12px; color:var(--ink-soft); margin-top:5px; }
+.availability-label { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+@media (min-width: 620px) {
+  .pricing-options { grid-template-columns:1fr 1fr; }
+  .admin-form-grid { grid-template-columns:1fr 1fr; }
+  .admin-form-grid .span-two { grid-column:1 / -1; }
 }
