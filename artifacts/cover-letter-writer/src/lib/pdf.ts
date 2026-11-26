@@ -5,7 +5,7 @@ type Style = 'normal' | 'bold' | 'italic' | 'bolditalic';
 export type PreparedPdf = { blob: Blob; filename: string };
 const styleFor = (run: TextRun): Style => run.bold ? (run.italic ? 'bolditalic' : 'bold') : run.italic ? 'italic' : 'normal';
 
-export function buildPdf(letter: Letter, size: PaperSize, pro: boolean): PreparedPdf {
+export function buildPdf(letter: Letter, size: PaperSize): PreparedPdf {
   const dimensions = PAGE[size];
   const pdf = new jsPDF({
     unit: 'px', format: [dimensions.width, dimensions.height],
@@ -34,15 +34,6 @@ export function buildPdf(letter: Letter, size: PaperSize, pro: boolean): Prepare
         pdf.setLineWidth(.55);
         pdf.line(run.x, baseline + 1.6, run.x + run.width, baseline + 1.6);
       }
-    }
-  }
-  if (!pro) {
-    for (let index = 1; index <= page; index++) {
-      pdf.setPage(index);
-      pdf.setFont(family, 'normal');
-      pdf.setFontSize(6);
-      pdf.setTextColor(130);
-      pdf.text('Created with Cover Letter Writer', dimensions.width / 2, dimensions.height - 30, { align: 'center' });
     }
   }
   const clean = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')

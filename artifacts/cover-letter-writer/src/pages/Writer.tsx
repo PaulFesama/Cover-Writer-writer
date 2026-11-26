@@ -266,7 +266,7 @@ export default function Writer() {
     setNotice(null);
     try {
       const { buildPdf, savePdf } = await import('@/lib/pdf');
-      const file = buildPdf(letter, size, pro);
+      const file = buildPdf(letter, size);
       const reservation = await reserveDownload(pro ? 'pro' : 'free');
       setUsage(reservation);
       setUsageError(false);
@@ -275,9 +275,7 @@ export default function Writer() {
         openPricing();
         return;
       }
-      savePdf(reservation.tier === (pro ? 'pro' : 'free')
-        ? file
-        : buildPdf(letter, size, reservation.tier === 'pro'));
+      savePdf(file);
       if (reservation.tier === 'free' && reservation.downloadsRemaining === 0) {
         setNotice({ kind: 'ok', text: 'This was your third Free download this week. You can keep drafting and editing; upgrade to Pro for more PDF exports.' });
         openPricing();

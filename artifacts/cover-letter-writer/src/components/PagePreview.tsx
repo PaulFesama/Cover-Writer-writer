@@ -42,7 +42,6 @@ export function PagePreview({ letter, size, pro }: { letter: Letter; size: Paper
                 ))}
               </div>
             ))}
-            {!pro && <div className="watermark" style={{ top: 'auto', bottom: 24 }}>Created with Cover Letter Writer</div>}
           </div>
         </div>
       ))}
