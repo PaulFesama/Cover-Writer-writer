@@ -24,10 +24,27 @@ export function PricingModal({ open, onClose, purpose = 'purchase' }: { open: bo
     : "Hi, I'd like to get a Pro Key for the Cover Letter App (1 Month K15 / 3 Months K21).";
   const href = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(requestText)}` : null;
   return (
-    <Modal open={open} onClose={onClose} title={purpose === 'device-reset' ? 'Reset Pro device lock' : 'A little more room to write'} description={purpose === 'device-reset' ? 'Contact the administrator to move your key to a new phone. Do not send your letter.' : 'One-time access on this device. Your letter stays entirely in your browser.'}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={purpose === 'device-reset' ? 'Reset Pro device lock' : 'See what Pro unlocks'}
+      description={purpose === 'device-reset'
+        ? 'Contact the administrator to move your key to a new phone. Do not send your letter.'
+        : 'Free includes public vacancies, up to four title-only previews, and unlimited drafting. Pro unlocks full details for all active Pro-only vacancies and unlimited PDF downloads.'}
+    >
       {purpose === 'purchase' && <div className="pricing-options">
-        <div className="price-option"><span><strong>K15</strong><span>1 month · K15/month · unlimited drafts and PDF downloads</span></span></div>
-        <div className="price-option"><span><strong>K21</strong><span>3 months · K7/month · K21 total · unlimited drafts and PDF downloads</span></span></div>
+        <div className="price-option"><span><strong>K15</strong><span>1 month · K15 total</span></span></div>
+        <div className="price-option"><span><strong>K21</strong><span>3 months · K7/month · K21 total</span></span></div>
+        <div className="pro-benefits" data-testid="text-pro-benefits">
+          <strong>Pro includes</strong>
+          <ul>
+            <li>Full details for all active Pro-only vacancies (Free sees up to four title-only previews)</li>
+            <li>Extra quick-insert phrases</li>
+            <li>An ad-free workspace</li>
+            <li>Unlimited PDF downloads</li>
+          </ul>
+          <p>Free users can draft and edit as many letters as they need.</p>
+        </div>
       </div>}
       {!configured ? <div className="alert info"><WifiOff size={18} />Pricing contact is unavailable while the service is disconnected.</div>
         : loading ? <div className="skel" style={{ height: 48, marginTop: 12 }} aria-label="Loading WhatsApp contact" />

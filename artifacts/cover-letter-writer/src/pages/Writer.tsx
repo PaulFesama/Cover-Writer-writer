@@ -327,9 +327,25 @@ export default function Writer() {
           ) : status === 'unknown' ? (
               <button className="btn btn-sm" onClick={() => askPro()} title="License could not be verified" data-testid="button-enter-pro">Offline</button>
           ) : pro ? (
-            <span className="pro-pill" data-testid="status-pro">Pro</span>
+            <button
+              className="btn btn-sm plan-control plan-control-pro"
+              onClick={() => openPricing()}
+              aria-label="Current plan: Pro. View renewal options."
+              title="Current plan: Pro · View renewal options"
+              data-testid="status-pro"
+            >
+              <ShieldCheck size={15} />Pro plan
+            </button>
           ) : (
-            <button className="btn btn-sm" onClick={() => askPro()} data-testid="button-enter-pro"><KeyRound size={15} />Pro key</button>
+            <button
+              className="btn btn-sm plan-control plan-control-free"
+              onClick={() => askPro()}
+              aria-label="Current plan: Free. Enter a Pro key or view Pro plans."
+              title="Current plan: Free · Enter a Pro key or view plans"
+              data-testid="button-enter-pro"
+            >
+              <KeyRound size={15} />Free plan
+            </button>
           )}
         </div>
       </header>
@@ -342,7 +358,7 @@ export default function Writer() {
 
         {status === 'pro' && (
           <div className={`license-strip${expiresAt && new Date(expiresAt).getTime() - Date.now() < 7 * 86400000 ? ' expiring' : ''}`} data-testid="status-license">
-            <p><strong>Pro active · {customerName || 'Verified customer'}</strong><br />Unlimited drafts and PDF downloads · expires {expiresAt ? new Date(expiresAt).toLocaleString() : 'date unavailable'}.</p>
+            <p><strong>Pro active · {customerName || 'Verified customer'}</strong><br />All active Pro-only vacancies, extra quick-insert phrases, an ad-free workspace, and unlimited PDF downloads · expires {expiresAt ? new Date(expiresAt).toLocaleString() : 'date unavailable'}.</p>
             <button className="btn btn-sm" onClick={() => openPricing()}>Renew Pro</button>
           </div>
         )}
