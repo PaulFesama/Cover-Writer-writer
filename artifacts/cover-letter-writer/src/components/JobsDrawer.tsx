@@ -61,7 +61,7 @@ export function JobsDrawer({ open, onClose, pro, onApply, onUnlock }: Props) {
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <h3>{vacancy.title}</h3><span className="badge pro"><Lock size={12} /> Pro</span>
                 </div>
-                <p className="small">Company, description and closing date are hidden.</p>
+                <p className="small">Company, location, description and closing date are hidden.</p>
                 <div className="acts"><button className="btn btn-primary btn-sm" onClick={onUnlock} data-testid={`button-unlock-job-${vacancy.id}`}>See Pro access</button></div>
               </article>
             );
@@ -71,6 +71,7 @@ export function JobsDrawer({ open, onClose, pro, onApply, onUnlock }: Props) {
                   <h3>{vacancy.title}</h3>{!vacancy.show_on_free && <span className="pro-pill">Pro</span>}
                 </div>
                 {vacancy.company && <div className="meta">{vacancy.company}</div>}
+                {vacancy.location && <div className="meta">{vacancy.location}</div>}
                 {vacancy.due_date && <div className="small" style={{ marginTop: 5 }}>Apply by {new Date(vacancy.due_date).toLocaleDateString()}</div>}
                 {vacancy.description && <p className="description">{vacancy.description}</p>}
                 <div className="acts">

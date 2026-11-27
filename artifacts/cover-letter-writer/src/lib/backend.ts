@@ -22,6 +22,7 @@ export type Vacancy = {
   description: string | null;
   due_date: string | null;
   company: string | null;
+  location: string | null;
   show_on_free: boolean;
   created_at: string;
   locked: boolean;
@@ -32,6 +33,7 @@ export type VacancyInput = {
   description: string;
   due_date: string | null;
   company: string;
+  location: string | null;
   show_on_free: boolean;
   is_active: boolean;
 };

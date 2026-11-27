@@ -20,12 +20,15 @@ document upload, autosave, or document data in analytics.
    the repository's Pages source set to GitHub Actions.
 
 The workflow deploys the static app, not your Supabase schema. Run the SQL setup
-once in the Supabase SQL Editor before using connected features.
+in the Supabase SQL Editor before using connected features. If you already ran an
+older version, run the updated root `supabase_setup.sql` again to add the vacancy
+location field; the script preserves existing vacancy rows.
 
 ## Supabase and admin
 
 1. Create a Supabase project, then run the repository-root `supabase_setup.sql`
-   in its SQL Editor.
+   in its SQL Editor. After app updates that change the schema, rerun the updated
+   script; it adds the optional vacancy location column without deleting rows.
 2. In Supabase Authentication, create an administrator email/password account.
 3. Set trusted `app_metadata.role` to `admin` with the commented SQL at the end
    of the setup script. Use the Auth user's UUID. Do not use editable
@@ -81,10 +84,11 @@ sent to Supabase.
 ## Vacancies and analytics
 
 Free users receive all public vacancies and at most four Pro-only title teasers;
-the database function does not return hidden company, description, or due-date
-values. Pro users receive full active listings. Applying with a vacancy updates
-the in-memory letter only. Analytics contains event category, a random device
-UUID, and optional vacancy ID—not a letter or any written text.
+the database function does not return hidden company, location, description, or
+due-date values. Pro users receive full active listings. Public listings and
+unlocked Pro listings display location when one is provided. Applying with a
+vacancy updates the in-memory letter only. Analytics contains event category, a
+random device UUID, and optional vacancy ID—not a letter or any written text.
 
 Active counts use a 90-second heartbeat window and unique device IDs; daily
 active users use UTC midnight. Page views show today, rolling seven-day, and

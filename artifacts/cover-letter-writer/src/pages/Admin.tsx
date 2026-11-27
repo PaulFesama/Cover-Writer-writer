@@ -144,9 +144,9 @@ function Keys() {
   </>;
 }
 
-type VacancyInput = { title: string; description: string; due_date: string; company: string; show_on_free: boolean; is_active: boolean };
-const blankVacancy: VacancyInput = { title: '', description: '', due_date: '', company: '', show_on_free: true, is_active: true };
-const editVacancy = (item: Vacancy): VacancyInput => ({ title: item.title, description: item.description ?? '', due_date: item.due_date?.slice(0, 10) ?? '', company: item.company ?? '', show_on_free: item.show_on_free, is_active: item.is_active ?? true });
+type VacancyInput = { title: string; description: string; due_date: string; company: string; location: string; show_on_free: boolean; is_active: boolean };
+const blankVacancy: VacancyInput = { title: '', description: '', due_date: '', company: '', location: '', show_on_free: true, is_active: true };
+const editVacancy = (item: Vacancy): VacancyInput => ({ title: item.title, description: item.description ?? '', due_date: item.due_date?.slice(0, 10) ?? '', company: item.company ?? '', location: item.location ?? '', show_on_free: item.show_on_free, is_active: item.is_active ?? true });
 
 function Vacancies() {
   const [list, setList] = useState<Vacancy[] | null>(null);
@@ -162,7 +162,7 @@ function Vacancies() {
     if (!editing.input.title.trim() || !editing.input.company.trim()) { setFlash({ kind: 'err', text: 'Title and company are required.' }); return; }
     setBusy(true);
     try {
-      await saveVacancy({ ...editing.input, title: editing.input.title.trim(), company: editing.input.company.trim(), description: editing.input.description.trim(), due_date: editing.input.due_date || null }, editing.id);
+      await saveVacancy({ ...editing.input, title: editing.input.title.trim(), company: editing.input.company.trim(), location: editing.input.location.trim() || null, description: editing.input.description.trim(), due_date: editing.input.due_date || null }, editing.id);
       setEditing(null); setFlash({ kind: 'ok', text: 'Vacancy saved.' }); await load();
     } catch (e) { setFlash({ kind: 'err', text: errText(e, 'Could not save vacancy.') }); }
     finally { setBusy(false); }
@@ -182,7 +182,7 @@ function Vacancies() {
         : list.length === 0 ? <div className="card empty">No vacancies yet. Create a listing for the writer.</div>
           : list.map((item) => <article className="card job" key={item.id}>
             <div className="row" style={{ justifyContent: 'space-between' }}><h3>{item.title}</h3><span className={`badge ${item.show_on_free ? 'free' : 'pro'}`}>{item.show_on_free ? 'Public' : 'Pro teaser'}</span></div>
-            <div className="meta">{item.company || 'No company'} · {item.due_date ? `Due ${item.due_date}` : 'No closing date'} · {item.is_active === false ? 'Inactive' : 'Active'} · {item.show_on_free ? 'Public' : 'Pro title teaser'}</div>
+            <div className="meta">{item.company || 'No company'}{item.location && <> · {item.location}</>} · {item.due_date ? `Due ${item.due_date}` : 'No closing date'} · {item.is_active === false ? 'Inactive' : 'Active'} · {item.show_on_free ? 'Public' : 'Pro title teaser'}</div>
             {item.description && <p className="description">{item.description}</p>}
             <div className="row" style={{ marginTop: 12 }}><button className="btn btn-sm" onClick={() => setEditing({ id: item.id, input: editVacancy(item) })}><Pencil size={14} />Edit</button><button className="btn btn-sm btn-ghost" onClick={() => setRemoving(item)} aria-label={`Delete ${item.title}`}><Trash2 size={16} />Delete</button></div>
           </article>)}
@@ -192,6 +192,7 @@ function Vacancies() {
         <div className="admin-form-grid">
           <div className="field"><label htmlFor="vac-title">Title</label><input id="vac-title" className="input" value={editing.input.title} onChange={(e) => update({ title: e.target.value })} required /></div>
           <div className="field"><label htmlFor="vac-company">Company</label><input id="vac-company" className="input" value={editing.input.company} onChange={(e) => update({ company: e.target.value })} required /></div>
+          <div className="field"><label htmlFor="vac-location">Location <span className="small">(optional)</span></label><input id="vac-location" className="input" value={editing.input.location} onChange={(e) => update({ location: e.target.value })} placeholder="City, region, or remote" /></div>
           <div className="field"><label htmlFor="vac-due">Closing date</label><input id="vac-due" className="input" type="date" value={editing.input.due_date} onChange={(e) => update({ due_date: e.target.value })} /></div>
           <div className="field"><label htmlFor="vac-audience">Visibility</label><select id="vac-audience" className="select" value={editing.input.show_on_free ? 'free' : 'pro'} onChange={(e) => update({ show_on_free: e.target.value === 'free' })}><option value="free">Public to Free</option><option value="pro">Pro teaser (title only)</option></select></div>
           <div className="field span-two"><label htmlFor="vac-description">Description</label><textarea id="vac-description" className="textarea" value={editing.input.description} onChange={(e) => update({ description: e.target.value })} /></div>
