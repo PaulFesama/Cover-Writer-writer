@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Briefcase, Lock, RefreshCw, Wand2, WifiOff } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Briefcase, Building2, CalendarDays, ChevronDown, ChevronUp, Lock, MapPin, RefreshCw, Wand2, WifiOff } from 'lucide-react';
 import { Modal } from './Modal';
 import { configured, listVacancies, recordEvent, type Vacancy } from '@/lib/backend';
 
@@ -9,6 +9,90 @@ interface Props {
   pro: boolean;
   onApply: (vacancy: Vacancy) => void | boolean | Promise<boolean>;
   onUnlock: () => void;
+}
+
+interface VacancyCardProps {
+  vacancy: Vacancy;
+  applied: boolean;
+  onApply: () => void;
+}
+
+function VacancyCard({ vacancy, applied, onApply }: VacancyCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = `job-details-${useId()}`;
+  const description = vacancy.description?.trim();
+  const normalizedDescription = description?.replace(/\s+/g, ' ');
+  const previewEnd = normalizedDescription?.lastIndexOf(' ', 140) ?? -1;
+  const descriptionPreview = normalizedDescription && normalizedDescription.length > 140
+    ? `${normalizedDescription.slice(0, previewEnd > 0 ? previewEnd : 140).trimEnd()}…`
+    : normalizedDescription;
+
+  return (
+    <article className="card job" data-testid={`card-job-${vacancy.id}`}>
+      <div className="job-heading">
+        <h3>{vacancy.title}</h3>
+        {!vacancy.show_on_free && <span className="pro-pill">Pro</span>}
+      </div>
+      <div className="job-meta-list">
+        {vacancy.company && (
+          <span className="job-meta-pill company">
+            <Building2 size={14} aria-hidden="true" />
+            {vacancy.company}
+          </span>
+        )}
+        {vacancy.location && (
+          <span className="job-meta-pill location">
+            <MapPin size={14} aria-hidden="true" />
+            {vacancy.location}
+          </span>
+        )}
+      </div>
+      <p className="job-description-preview">
+        {descriptionPreview || 'No description provided.'}
+      </p>
+      <button
+        type="button"
+        className="job-details-toggle"
+        aria-expanded={expanded}
+        aria-controls={detailsId}
+        onClick={() => setExpanded((value) => !value)}
+        data-testid={`button-job-details-${vacancy.id}`}
+      >
+        <span>{expanded ? 'Show less' : 'View full details'}</span>
+        {expanded ? <ChevronUp size={17} aria-hidden="true" /> : <ChevronDown size={17} aria-hidden="true" />}
+      </button>
+      <div
+        id={detailsId}
+        className={`job-details${expanded ? ' open' : ''}`}
+        aria-hidden={!expanded}
+      >
+        <div className="job-details-inner">
+          <div className="job-full-description">
+            {description
+              ? <p className="description">{description}</p>
+              : <p className="job-no-description">No additional description is available.</p>}
+            {vacancy.due_date && (
+              <div className="job-deadline">
+                <CalendarDays size={15} aria-hidden="true" />
+                <span>Apply by {new Date(vacancy.due_date).toLocaleDateString()}</span>
+              </div>
+            )}
+          </div>
+          <div className="acts">
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={onApply}
+              disabled={!expanded}
+              data-testid={`button-autofill-${vacancy.id}`}
+            >
+              <Wand2 size={16} />
+              {applied ? 'Added to letter' : 'Use in letter'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 export function JobsDrawer({ open, onClose, pro, onApply, onUnlock }: Props) {
@@ -83,27 +167,22 @@ export function JobsDrawer({ open, onClose, pro, onApply, onUnlock }: Props) {
             {visibleJobs.map((vacancy) => {
               const locked = !pro && (!vacancy.show_on_free || vacancy.locked);
               if (locked) return (
-                <article className="card job" key={vacancy.id} data-testid={`card-job-locked-${vacancy.id}`}>
-                  <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <h3>{vacancy.title}</h3><span className="badge pro"><Lock size={12} /> Pro</span>
+                <article className="card job job-locked" key={vacancy.id} data-testid={`card-job-locked-${vacancy.id}`}>
+                  <div className="job-heading">
+                    <h3>{vacancy.title}</h3>
+                    <span className="badge pro"><Lock size={12} /> Pro</span>
                   </div>
-                  <p className="small">Company, location, description and closing date are hidden.</p>
+                  <p className="job-locked-note">Company, location, description and closing date are hidden.</p>
                   <div className="acts"><button className="btn btn-primary btn-sm" onClick={onUnlock} data-testid={`button-unlock-job-${vacancy.id}`}>See Pro access</button></div>
                 </article>
               );
               return (
-                <article className="card job" key={vacancy.id} data-testid={`card-job-${vacancy.id}`}>
-                  <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <h3>{vacancy.title}</h3>{!vacancy.show_on_free && <span className="pro-pill">Pro</span>}
-                  </div>
-                  {vacancy.company && <div className="meta">{vacancy.company}</div>}
-                  {vacancy.location && <div className="meta">{vacancy.location}</div>}
-                  {vacancy.due_date && <div className="small" style={{ marginTop: 5 }}>Apply by {new Date(vacancy.due_date).toLocaleDateString()}</div>}
-                  {vacancy.description && <p className="description">{vacancy.description}</p>}
-                  <div className="acts">
-                    <button className="btn btn-primary btn-sm" onClick={() => void apply(vacancy)} data-testid={`button-autofill-${vacancy.id}`}><Wand2 size={16} />{applied === vacancy.id ? 'Added to letter' : 'Use in letter'}</button>
-                  </div>
-                </article>
+                <VacancyCard
+                  key={vacancy.id}
+                  vacancy={vacancy}
+                  applied={applied === vacancy.id}
+                  onApply={() => void apply(vacancy)}
+                />
               );
             })}
           </div>
