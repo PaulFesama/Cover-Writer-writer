@@ -267,23 +267,38 @@ export default function Writer() {
   }
 
   function applyJob(job: Vacancy): Promise<boolean> {
+    if (!pro) {
+      setJobsOpen(false);
+      askPro('Vacancy autofill is a Pro feature. Pro fills the company name, the listing location as company address, and the job title.');
+      return Promise.resolve(false);
+    }
     return editDraft(() => applyJobToLetter(job));
   }
 
   function applyJobToLetter(job: Vacancy) {
-    const companyName = job.company ?? '';
+    const companyName = job.company?.trim() ?? '';
+    const companyAddress = job.location?.trim() ?? '';
+    const jobTitle = job.title.trim();
     setLetter((l) => {
-      const next = replacePlaceholders(l, companyName || l.companyName, job.title);
+      const next = replacePlaceholders(
+        l,
+        companyName || l.companyName,
+        jobTitle,
+        companyAddress || l.companyAddress,
+      );
       const details = job.description?.trim();
       return {
-        ...next, companyName: companyName || next.companyName, subject: `Application for ${job.title}`,
+        ...next,
+        companyName: companyName || next.companyName,
+        companyAddress: companyAddress || next.companyAddress,
+        subject: `Application for ${jobTitle}`,
         bodyHtml: details ? `${next.bodyHtml}<p>${safeHtml(details).replace(/\r?\n/g, '<br>')}</p>` : next.bodyHtml,
       };
     });
     setBodyVersion((v) => v + 1);
     setJobsOpen(false);
     setMode('edit');
-    setNotice({ kind: 'ok', text: `“${job.title}” details added to this tab’s letter. Review and edit before downloading.` });
+    setNotice({ kind: 'ok', text: `“${jobTitle}” details added to this tab’s letter. Review and edit before downloading.` });
     requestAnimationFrame(() => requestAnimationFrame(() => {
       paperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('f-subject')?.focus({ preventScroll: true });

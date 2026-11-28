@@ -30,7 +30,7 @@ export function PricingModal({ open, onClose, purpose = 'purchase' }: { open: bo
       title={purpose === 'device-reset' ? 'Reset Pro device lock' : 'See what Pro unlocks'}
       description={purpose === 'device-reset'
         ? 'Contact the administrator to move your key to a new phone. Do not send your letter.'
-        : 'Free includes public vacancies, up to four title-only previews, and unlimited drafting. Pro unlocks full details for all active Pro-only vacancies, unlimited PDF downloads, and unlimited copy/paste.'}
+        : 'Free includes public vacancies, up to four title-only previews, and unlimited drafting. Pro adds vacancy autofill, full details for all active Pro-only vacancies, unlimited PDF downloads, and unlimited copy/paste.'}
     >
       {purpose === 'purchase' && <div className="pricing-options">
         <div className="price-option"><span><strong>K15</strong><span>1 month · K15 total</span></span></div>
@@ -39,6 +39,7 @@ export function PricingModal({ open, onClose, purpose = 'purchase' }: { open: bo
           <strong>Pro includes</strong>
           <ul>
             <li>Full details for all active Pro-only vacancies (Free sees up to four title-only previews)</li>
+            <li>Autofill company name, listing location as company address, and job title into your letter</li>
             <li>Extra quick-insert phrases</li>
             <li>Unlimited copy/paste actions</li>
             <li>An ad-free workspace</li>

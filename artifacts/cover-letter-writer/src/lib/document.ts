@@ -163,11 +163,20 @@ export function screenLayout(letter: Letter, size: PaperSize) {
 export function measurePages(letter: Letter, size: PaperSize): number {
   return screenLayout(letter, size).pages;
 }
-export function replacePlaceholders(letter: Letter, companyName: string, title: string): Letter {
-  const replace = (value: string) => value.replace(/\[Company Name\]/gi, companyName).replace(/\[Job Title\]/gi, title);
+export function replacePlaceholders(letter: Letter, companyName: string, title: string, companyAddress = letter.companyAddress): Letter {
+  const replace = (value: string) => value
+    .replace(/\[Company Name\]/gi, companyName)
+    .replace(/\[Company Address\]/gi, companyAddress)
+    .replace(/\[Job Title\]/gi, title);
   return {
-    ...letter, companyName, subject: `Application for ${title}`,
-    bodyHtml: letter.bodyHtml.replace(/\[Company Name\]/gi, escapeHtml(companyName)).replace(/\[Job Title\]/gi, escapeHtml(title)),
+    ...letter,
+    companyName,
+    companyAddress,
+    subject: `Application for ${title}`,
+    bodyHtml: letter.bodyHtml
+      .replace(/\[Company Name\]/gi, escapeHtml(companyName))
+      .replace(/\[Company Address\]/gi, escapeHtml(companyAddress))
+      .replace(/\[Job Title\]/gi, escapeHtml(title)),
     salutation: replace(letter.salutation),
   };
 }
