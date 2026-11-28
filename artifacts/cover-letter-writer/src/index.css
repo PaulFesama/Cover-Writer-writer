@@ -595,8 +595,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .job-full-description { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
 .job .description, .job .job-no-description { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .job .job-no-description { font-style: italic; }
-.job-deadline { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
 .job .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.job-card-footer { display: flex; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.job-deadline { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; border: 1px solid #ead6ae; border-radius: 999px; padding: 6px 10px; background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 700; line-height: 1.35; }
 .job-locked { border-color: #d8dfe5; background: linear-gradient(145deg, var(--paper), #f7f8fa); }
 .job-locked-note { margin: 12px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
 .locked-card { position: relative; overflow: hidden; }

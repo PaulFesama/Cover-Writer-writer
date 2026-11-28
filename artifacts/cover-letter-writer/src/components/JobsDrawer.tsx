@@ -71,12 +71,6 @@ function VacancyCard({ vacancy, applied, onApply }: VacancyCardProps) {
             {description
               ? <p className="description">{description}</p>
               : <p className="job-no-description">No additional description is available.</p>}
-            {vacancy.due_date && (
-              <div className="job-deadline">
-                <CalendarDays size={15} aria-hidden="true" />
-                <span>Apply by {new Date(vacancy.due_date).toLocaleDateString()}</span>
-              </div>
-            )}
           </div>
           <div className="acts">
             <button
@@ -89,6 +83,14 @@ function VacancyCard({ vacancy, applied, onApply }: VacancyCardProps) {
               {applied ? 'Added to letter' : 'Use in letter'}
             </button>
           </div>
+          {vacancy.due_date && (
+            <div className="job-card-footer">
+              <span className="job-deadline">
+                <CalendarDays size={15} aria-hidden="true" />
+                <span>Apply before {new Date(vacancy.due_date).toLocaleDateString()}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </article>
