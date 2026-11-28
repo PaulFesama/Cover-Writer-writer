@@ -1,1 +1,2 @@
 - [Privacy and licensing requirements](privacy-requirements.md) — letters remain RAM-only; only separate license/device metadata may persist, and no AI text generation is authorized.
+- [ContentEditable insertion checks](contenteditable-paste.md) — Chromium can change editor content while `execCommand('insertText')` returns false; verify the actual mutation.

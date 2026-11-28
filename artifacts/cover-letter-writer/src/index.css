@@ -496,6 +496,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 .snippets { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 12px; scrollbar-width: none; }
 .snippets::-webkit-scrollbar { display: none; }
+.paste-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 2px 12px; }
+.paste-tools .small { flex: 1; min-width: 150px; }
 .chip { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--paper); font-size: 13px; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
 .chip:hover { border-color: var(--accent); }
 .chip.locked { color: var(--ink-faint); border-style: dashed; background: transparent; }

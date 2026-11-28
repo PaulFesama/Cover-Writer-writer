@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import {
-  AlignCenter, AlignLeft, AlignRight, Bold, Briefcase, Download, Eye, FilePlus2, Italic, KeyRound, List, Lock, PenLine, ShieldCheck, Underline,
+  AlignCenter, AlignLeft, AlignRight, Bold, Briefcase, ClipboardPaste, Download, Eye, FilePlus2, Italic, KeyRound, List, Lock, PenLine, ShieldCheck, Underline,
 } from 'lucide-react';
 import { Modal, Confirm } from '@/components/Modal';
 import { ProKeyModal } from '@/components/ProKeyModal';
@@ -72,11 +72,13 @@ export default function Writer() {
   const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'err' | 'ok'; text: string } | null>(null);
   const [cmd, setCmd] = useState<CmdState>({ bold: false, italic: false, underline: false, list: false, align: 'left' });
+  const [freePastesUsed, setFreePastesUsed] = useState(0);
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLFormElement>(null);
   const savedRange = useRef<Range | null>(null);
   const draftStarted = useRef(false);
+  const freePastesUsedRef = useRef(0);
   const pro = status === 'pro';
 
   // License + anonymous presence (no letter data involved)
@@ -200,11 +202,58 @@ export default function Writer() {
     });
   }
 
+  function canPaste(): boolean {
+    if (pro || freePastesUsedRef.current < 1) return true;
+    askPro('Upgrade to Pro Plan for unlimited copy/paste.');
+    return false;
+  }
+
+  function insertPastedText(text: string): boolean {
+    if (!text || !canPaste()) return false;
+    restoreSelection();
+    const editor = bodyRef.current;
+    const beforeHtml = editor?.innerHTML;
+    const selectedText = document.getSelection()?.toString().replace(/\r\n?/g, '\n') ?? '';
+    const normalizedText = text.replace(/\r\n?/g, '\n');
+    const commandSucceeded = document.execCommand('insertText', false, normalizedText);
+    const contentChanged = Boolean(editor && editor.innerHTML !== beforeHtml);
+    const replacedWithSameText = selectedText.length > 0 && selectedText === normalizedText;
+    if (!commandSucceeded && !contentChanged && !replacedWithSameText) {
+      setNotice({ kind: 'err', text: 'The text could not be pasted. Try again or use your keyboard paste shortcut.' });
+      return false;
+    }
+    syncBody();
+    setNotice(null);
+    if (!pro) {
+      freePastesUsedRef.current += 1;
+      setFreePastesUsed(freePastesUsedRef.current);
+    }
+    return true;
+  }
+
   function onPaste(e: ClipboardEvent<HTMLDivElement>) {
     e.preventDefault();
-    const text = e.clipboardData.getData('text/plain');
-    if (text) document.execCommand('insertText', false, text.replace(/\r\n?/g, '\n'));
+    insertPastedText(e.clipboardData.getData('text/plain'));
   }
+
+  async function pasteFromClipboard() {
+    if (!canPaste()) return;
+    if (!navigator.clipboard?.readText) {
+      setNotice({ kind: 'err', text: 'Clipboard access is unavailable. Use Ctrl+V or Cmd+V in the letter instead.' });
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        setNotice({ kind: 'err', text: 'Your clipboard is empty.' });
+        return;
+      }
+      insertPastedText(text);
+    } catch {
+      setNotice({ kind: 'err', text: 'Clipboard permission was denied. Use Ctrl+V or Cmd+V in the letter instead.' });
+    }
+  }
+
   function onDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     const text = e.dataTransfer.getData('text/plain');
@@ -276,6 +325,8 @@ export default function Writer() {
         return;
       }
       savePdf(file);
+      freePastesUsedRef.current = 0;
+      setFreePastesUsed(0);
       if (reservation.tier === 'free' && reservation.downloadsRemaining === 0) {
         setNotice({ kind: 'ok', text: 'This was your third Free download this week. You can keep drafting and editing; upgrade to Pro for more PDF exports.' });
         openPricing();
@@ -412,6 +463,26 @@ export default function Writer() {
                   <button key={s} className="chip locked" onMouseDown={(e) => e.preventDefault()} onClick={() => askPro('This phrase is part of Pro. Enter a key to unlock the full phrase library.')} aria-label={`Pro phrase locked: ${s}`} data-testid={`button-snippet-locked-${i}`}><Lock size={13} />{s.length > 34 ? `${s.slice(0, 32)}...` : s}</button>
                 ),
               )}
+            </div>
+
+            <div className="paste-tools">
+              <button
+                type="button"
+                className="btn"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void pasteFromClipboard()}
+                data-testid="button-paste-clipboard"
+              >
+                <ClipboardPaste size={17} aria-hidden="true" />
+                Paste from Clipboard
+              </button>
+              <span className="small" role="status" aria-live="polite" data-testid="status-paste-allowance">
+                {pro
+                  ? 'Unlimited copy/paste with Pro.'
+                  : freePastesUsed === 0
+                    ? '1 Free paste available until your next successful PDF download.'
+                    : 'Your Free paste is used; it resets after a successful PDF download.'}
+              </span>
             </div>
 
             <form ref={paperRef} className="paper" autoComplete="off" onSubmit={(e) => e.preventDefault()} aria-label="Cover letter">
