@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "rGrxciORGwNKbyHThDT0G"
+uri = "file://generated-artifacts/cover-letter-writer-numbered-poster.png"
+type = "image"
+title = "Cover Letter Writer — Numbered Poster"
+description = "Mobile app screenshot with numbered markers matching the feature guide."
+logical_id = "ed7f4fdb-a916-443f-b60d-04e34d101e84"
+content_hash = "sha256:2b623707649a9d053d3c740d42380f867c31d61fc19a0e6526e70b5dbf5b568c"
+size = 797426
+mtime_ms = 1795855166072
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:39a5013e-afef-4eeb-b47c-cac874800aa3/ed7f4fdb-a916-443f-b60d-04e34d101e84/0c6aac81-9dfe-43b1-a51f-7e7ff4397a30"
+storage_version_token = "1795855243701564"
+content_type = "image/png"
+
+[[outputs]]
+id = "toSLgRgxxaFwJW6c3gw9p"
+uri = "file://generated-artifacts/cover-letter-writer-marketing-post.html"
+type = "html"
+title = "Cover Letter Writer — Marketing Post"
+description = "Formatted social post with the numbered feature breakdown, Pro key notice, hosting support note, and live app link."
+logical_id = "845d5563-c1c9-449b-9086-bf9f9c02f80f"
+content_hash = "sha256:5a9c1fb966e98cb666e0ab53d027b2d2ba54284c83df1932407c0db8afa72515"
+size = 4495
+mtime_ms = 1795855166724
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:39a5013e-afef-4eeb-b47c-cac874800aa3/845d5563-c1c9-449b-9086-bf9f9c02f80f/03b8b6f0-14f4-40ed-868e-6bab0d0fda85"
+storage_version_token = "1795855244447081"
+content_type = "text/html"
