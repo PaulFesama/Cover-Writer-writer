@@ -14,6 +14,10 @@ export const PAGE = {
   letter: { width: 816, height: 1056 },
 };
 export const MARGIN = 72;
+const CSS_PIXELS_PER_POINT = 4 / 3;
+const BODY_FONT_SIZE = 12 * CSS_PIXELS_PER_POINT;
+const SUBJECT_FONT_SIZE = 14 * CSS_PIXELS_PER_POINT;
+const LETTER_LINE_HEIGHT = 1.5;
 export function createLetter(): Letter {
   return {
     senderName: '', address: '', phone: '', email: '',
@@ -107,8 +111,8 @@ export function layoutLetter(
   let y = MARGIN, page = 1;
   const lines: LayoutLine[] = [];
   for (const block of letterBlocks(letter)) {
-    const fontSize = block.subject ? 14 : 11;
-    const lineHeight = fontSize * 1.5;
+    const fontSize = block.subject ? SUBJECT_FONT_SIZE : BODY_FONT_SIZE;
+    const lineHeight = fontSize * LETTER_LINE_HEIGHT;
     const left = MARGIN + (block.bullet ? 12 : 0);
     let runs: LayoutRun[] = [], x = left;
     const finishLine = () => {
