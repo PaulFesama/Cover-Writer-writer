@@ -502,16 +502,16 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .chip:hover { border-color: var(--accent); }
 .chip.locked { color: var(--ink-faint); border-style: dashed; background: transparent; }
 
-.paper { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow-paper); padding: clamp(22px, 8vw, 72px); color: var(--ink); font-size: 14px; line-height: 21px; }
-.lf { display: block; width: 100%; border: 0; background: transparent; font: 400 14px/21px Helvetica, Arial, sans-serif; color: var(--ink); padding: 2px 4px; margin: 0 -4px; border-radius: 3px; min-height: 28px; transition: background .12s, box-shadow .12s; }
+.paper { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow-paper); padding: clamp(22px, 8vw, 72px); color: var(--ink); font-size: 12pt; line-height: 18pt; }
+.lf { display: block; width: 100%; border: 0; background: transparent; font: 400 12pt/18pt Helvetica, Arial, sans-serif; color: var(--ink); padding: 2px 4px; margin: 0 -4px; border-radius: 3px; min-height: 28px; transition: background .12s, box-shadow .12s; }
 .lf::placeholder { color: #a9adb4; }
 .lf:hover { background: #f4f5f6; }
 .lf:focus { outline: none; background: #f2f6f9; box-shadow: inset 0 -1px 0 var(--accent); }
 .lf.has-ph { background: var(--mark); }
-.lf.subject { font-size: 18px; line-height: 27px; font-weight: 700; }
+.lf.subject { font-size: 16pt; line-height: 24pt; font-weight: 700; }
 .lgroup { margin-bottom: 21px; }
 .flabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.body-ed { outline: none; min-height: 180px; font: 400 14px/21px Helvetica, Arial, sans-serif; padding: 4px; margin: 0 -4px 21px; border-radius: 3px; word-wrap: break-word; transition: box-shadow .12s; }
+.body-ed { outline: none; min-height: 180px; font: 400 12pt/18pt Helvetica, Arial, sans-serif; padding: 4px; margin: 0 -4px 21px; border-radius: 3px; word-wrap: break-word; transition: box-shadow .12s; }
 .body-ed:focus { box-shadow: inset 2px 0 0 var(--accent); background: #fafbfc; }
 .body-ed div, .body-ed p { margin: 0 0 12px; }
 .body-ed ul { list-style: disc; padding-left: 18px; margin: 0 0 21px; }
@@ -536,8 +536,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .preview-stage { position: relative; margin: 0 auto; }
 .page { position: absolute; top: 0; left: 0; transform-origin: top left; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-paper); padding: 72px; color: #1b1d21; font-family: Helvetica, Arial, sans-serif; }
 .page.preview-no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.page .blk { font-size: 14px; line-height: 21px; white-space: pre-wrap; word-wrap: break-word; }
-.page .blk.subj { font-size: 18px; line-height: 27px; font-weight: 700; }
+.page .blk { font-size: 12pt; line-height: 18pt; white-space: pre-wrap; word-wrap: break-word; }
+.page .blk.subj { font-size: 16pt; line-height: 24pt; font-weight: 700; }
 .page .blk.bul { padding-left: 14px; position: relative; }
 .page .blk.bul::before { content: "\2022"; position: absolute; left: 2px; }
 .page-break { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--warn); }
@@ -658,7 +658,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .usage-banner { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; margin:0 0 12px; background:var(--accent-soft); border:1px solid #c4d6c8; border-radius:12px; font-size:13px; line-height:1.45; }
 .usage-banner.blocked { background:var(--warn-soft); border-color:#ead6ae; }
 .usage-banner p { margin:0; color:var(--ink-soft); }
-.multiline-field { display:block; width:100%; min-height:54px; resize:vertical; border:0; background:transparent; font:400 14px/21px Helvetica,Arial,sans-serif; color:var(--ink); padding:4px; margin:0 -4px; border-radius:3px; }
+.multiline-field { display:block; width:100%; min-height:54px; resize:vertical; border:0; background:transparent; font:400 12pt/18pt Helvetica,Arial,sans-serif; color:var(--ink); padding:4px; margin:0 -4px; border-radius:3px; }
 .multiline-field:focus { outline:none; background:#f2f6f3; box-shadow:inset 0 -1px 0 var(--accent); }
 .pricing-options { display:grid; grid-template-columns:1fr; gap:10px; margin:16px 0; }
 .price-option { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px; background:var(--paper); border:1px solid var(--line); border-radius:12px; }

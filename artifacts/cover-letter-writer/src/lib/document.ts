@@ -15,11 +15,11 @@ export const PAGE = {
 };
 export const MARGIN = 72;
 const CSS_PIXELS_PER_POINT = 4 / 3;
-const BODY_FONT_SIZE = 14;
-const SUBJECT_FONT_SIZE = 18;
+const BODY_FONT_SIZE = 12 * CSS_PIXELS_PER_POINT;
+const SUBJECT_FONT_SIZE = 16 * CSS_PIXELS_PER_POINT;
 export const PDF_FONT_SIZES = {
-  body: 12 * CSS_PIXELS_PER_POINT,
-  subject: 16 * CSS_PIXELS_PER_POINT,
+  body: BODY_FONT_SIZE,
+  subject: SUBJECT_FONT_SIZE,
 };
 type FontSizes = { body: number; subject: number };
 const LETTER_LINE_HEIGHT = 1.5;
