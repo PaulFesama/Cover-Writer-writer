@@ -14,9 +14,8 @@ export const PAGE = {
   letter: { width: 816, height: 1056 },
 };
 export const MARGIN = 72;
-const CSS_PIXELS_PER_POINT = 4 / 3;
-const BODY_FONT_SIZE = 12 * CSS_PIXELS_PER_POINT;
-const SUBJECT_FONT_SIZE = 14 * CSS_PIXELS_PER_POINT;
+const BODY_FONT_SIZE = 12;
+const SUBJECT_FONT_SIZE = 15;
 const LETTER_LINE_HEIGHT = 1.5;
 export function createLetter(): Letter {
   return {
