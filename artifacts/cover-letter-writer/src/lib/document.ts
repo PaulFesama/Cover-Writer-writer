@@ -14,8 +14,14 @@ export const PAGE = {
   letter: { width: 816, height: 1056 },
 };
 export const MARGIN = 72;
+const CSS_PIXELS_PER_POINT = 4 / 3;
 const BODY_FONT_SIZE = 14;
 const SUBJECT_FONT_SIZE = 18;
+export const PDF_FONT_SIZES = {
+  body: 12 * CSS_PIXELS_PER_POINT,
+  subject: 16 * CSS_PIXELS_PER_POINT,
+};
+type FontSizes = { body: number; subject: number };
 const LETTER_LINE_HEIGHT = 1.5;
 export function createLetter(): Letter {
   return {
@@ -104,13 +110,14 @@ export type LayoutLine = {
 export function layoutLetter(
   letter: Letter, size: PaperSize,
   measure: (text: string, size: number, run: TextRun) => number,
+  fontSizes: FontSizes = { body: BODY_FONT_SIZE, subject: SUBJECT_FONT_SIZE },
 ): { lines: LayoutLine[]; pages: number } {
   const dimensions = PAGE[size];
   const right = dimensions.width - MARGIN;
   let y = MARGIN, page = 1;
   const lines: LayoutLine[] = [];
   for (const block of letterBlocks(letter)) {
-    const fontSize = block.subject ? SUBJECT_FONT_SIZE : BODY_FONT_SIZE;
+    const fontSize = block.subject ? fontSizes.subject : fontSizes.body;
     const lineHeight = fontSize * LETTER_LINE_HEIGHT;
     const left = MARGIN + (block.bullet ? 12 : 0);
     let runs: LayoutRun[] = [], x = left;
@@ -154,14 +161,16 @@ export function layoutLetter(
   return { lines, pages: page };
 }
 let canvas: HTMLCanvasElement | null = null;
-export function screenLayout(letter: Letter, size: PaperSize) {
+export function screenLayout(
+  letter: Letter, size: PaperSize, fontSizes: FontSizes = { body: BODY_FONT_SIZE, subject: SUBJECT_FONT_SIZE },
+) {
   canvas ??= document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   return layoutLetter(letter, size, (text, fontSize, run) => {
     if (!ctx) return text.length * fontSize * .55;
     ctx.font = `${run.italic ? 'italic ' : ''}${run.bold ? 'bold ' : ''}${fontSize}px Helvetica, Arial, sans-serif`;
     return ctx.measureText(text).width;
-  });
+  }, fontSizes);
 }
 export function measurePages(letter: Letter, size: PaperSize): number {
   return screenLayout(letter, size).pages;

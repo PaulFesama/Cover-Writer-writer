@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { layoutLetter, type Letter, type PaperSize, type TextRun, PAGE } from './document';
+import { layoutLetter, PDF_FONT_SIZES, type Letter, type PaperSize, type TextRun, PAGE } from './document';
 
 type Style = 'normal' | 'bold' | 'italic' | 'bolditalic';
 export type PreparedPdf = { blob: Blob; filename: string };
@@ -20,7 +20,7 @@ export function buildPdf(letter: Letter, size: PaperSize): PreparedPdf {
   const layout = layoutLetter(letter, size, (text, fontSize, run) => {
     setFont(fontSize, run);
     return pdf.getTextWidth(text);
-  });
+  }, PDF_FONT_SIZES);
   let page = 1;
   for (const line of layout.lines) {
     while (page < line.page) { pdf.addPage(); page++; }
