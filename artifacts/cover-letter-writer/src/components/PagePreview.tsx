@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { screenLayout, PAGE, type Letter, type PaperSize } from '@/lib/document';
+import { screenLayout, PDF_FONT_SIZES, PAGE, type Letter, type PaperSize } from '@/lib/document';
 
 export const PAGE_DIMS: Record<PaperSize, { w: number; h: number; label: string }> = {
   a4: { w: PAGE.a4.width, h: PAGE.a4.height, label: 'A4' },
@@ -7,7 +7,7 @@ export const PAGE_DIMS: Record<PaperSize, { w: number; h: number; label: string 
 };
 
 export function PagePreview({ letter, size, pro }: { letter: Letter; size: PaperSize; pro: boolean }) {
-  const layout = useMemo(() => screenLayout(letter, size), [letter, size]);
+  const layout = useMemo(() => screenLayout(letter, size, PDF_FONT_SIZES), [letter, size]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
   const dims = PAGE_DIMS[size];
